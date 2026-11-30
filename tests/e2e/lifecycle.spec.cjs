@@ -22,8 +22,9 @@ test('explicit service worker update retains data and leaves foreign caches unto
     try{
       let data=await fs.readFile(path.join(root,name));
       if(name==='sw.js')data=Buffer.from(data.toString().replace(/\d+\.\d+\.\d+-[a-f0-9]{16}/,`0.0.0-${version}`));
+      if(name==='index.html')data=Buffer.from(data.toString().replace('<body ',`<body data-build-marker="${version}" `));
       const mime={'.js':'text/javascript','.html':'text/html','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.svg':'image/svg+xml'};
-      res.writeHead(200,{'Content-Type':mime[path.extname(name)]||'application/octet-stream','Cache-Control':'no-store'});res.end(data);
+      res.writeHead(200,{'Content-Type':mime[path.extname(name)]||'application/octet-stream','Cache-Control':name==='sw.js'?'no-store':'public, max-age=3600'});res.end(data);
     }catch{res.writeHead(404);res.end();}
   });
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
@@ -31,6 +32,7 @@ test('explicit service worker update retains data and leaves foreign caches unto
   try{
     const page=await context.newPage(),base=`http://127.0.0.1:${server.address().port}/Tennis-de-table-EPS/`;
     await page.goto(base);await expect(page.locator('#offline-ready')).toBeVisible();
+    await expect(page.locator('body')).toHaveAttribute('data-build-marker','first');
     await page.getByRole('button',{name:'Ajouter quatre élèves fictifs'}).click();await expect(page.locator('.list li')).toHaveCount(4);
     page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Supprimer · Lou Démo',exact:true}).click();await expect(page.locator('#active-students > li')).toHaveCount(3);
     await page.getByRole('button',{name:'Sombre',exact:true}).click();
@@ -40,6 +42,7 @@ test('explicit service worker update retains data and leaves foreign caches unto
     // A new worker must wait for the user's explicit update action.
     expect(await page.evaluate(async()=>[...(await caches.keys())].some(k=>k.endsWith('first')))).toBe(true);
     await page.getByRole('button',{name:'Mettre à jour',exact:true}).click();
+    await expect(page.locator('body')).toHaveAttribute('data-build-marker','second');
     await expect(page.locator('#update')).toBeHidden();await expect(page.locator('#active-students > li')).toHaveCount(3);await expect(page.locator('#removed-students summary')).toContainText('(1)');
     await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
     await expect.poll(()=>page.evaluate(async()=>caches.keys())).not.toContainEqual(expect.stringMatching(/first$/));

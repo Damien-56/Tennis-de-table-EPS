@@ -7,7 +7,10 @@ const ASSETS = [
   'icons/maskable-512.png','icons/apple-touch-icon.png',
   'theme/eps-theme-boot.js','theme/eps-theme.css','theme/tokens.json','integration/eps-suite.json'
 ];
-self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS))));
+// A new worker must fetch new bytes even while the previous release is fresh in the HTTP cache.
+self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(
+  ASSETS.map(path=>new Request(new URL(path,self.registration.scope),{cache:'reload'}))
+))));
 self.addEventListener('message',event=>{if(event.data?.type === 'SKIP_WAITING')self.skipWaiting();});
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
   const keys=await caches.keys();

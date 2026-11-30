@@ -40,6 +40,8 @@ Le service worker a le scope relatif de l’application. Ses caches sont préfix
 
 Un worker actualisé attend l’action **Mettre à jour**. IndexedDB et les caches étrangers ne sont jamais supprimés par la mise à jour. Aucun asset distant, police externe, relais ou compte cloud n’est requis. La CSP autorise les ressources de l’application et interdit les scripts inline et les connexions externes.
 
+Le précache utilise des requêtes `cache: 'reload'` : un nouveau worker reçoit les fichiers actuels depuis le réseau même si ceux de la version précédente sont encore frais dans le cache HTTP du navigateur. Le test de cycle de vie sert les fichiers avec `max-age=3600`, modifie le contenu HTML, puis contrôle que le contenu actualisé est visible après la mise à jour explicite, avec les données et le cache étranger conservés.
+
 ## Protection des données
 
 Les sauvegardes JSON contiennent les données du groupe en clair. Les conserver dans un emplacement maîtrisé. Le navigateur peut évincer son stockage : la demande de persistance améliore sa conservation sans remplacer une sauvegarde externe. Aucun verrou local ou thème n’est présenté comme une authentification forte.

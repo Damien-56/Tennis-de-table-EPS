@@ -7,6 +7,7 @@
 - Suppression réversible du groupe actif et restauration avec le même identifiant et les acquisitions conservées.
 - Conservation intégrale des anciennes séances et de leurs comparateurs pour préserver les évaluations ; nouveaux brouillons limités aux élèves actifs.
 - Protection des participants aux rencontres en brouillon ; sauvegardes v1/v2 et mise à jour PWA compatibles.
+- Précache de mise à jour rechargé depuis le réseau pour éviter de réinstaller des fichiers encore frais dans le cache HTTP ; test reproduisant ce cas avec un cache d’une heure.
 - 32 tests unitaires et 32 essais navigateur locaux réussis sur ordinateur, smartphone et tablette émulés. Référentiel V4, moteur et protection C inchangés ; EPS Suite désactivée.
 
 ## 0.2.1 — pilote publié, 30 novembre 2026
