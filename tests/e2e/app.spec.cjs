@@ -1,0 +1,88 @@
+const {test,expect}=require('@playwright/test');
+const fs=require('node:fs/promises');
+async function open(page){await page.goto('./');await expect(page.getByRole('heading',{name:'Élèves',exact:true})).toBeVisible();await expect(page.locator('#offline-ready')).toBeVisible();}
+async function saved(page){await expect(page.locator('#saved')).toContainText('Enregistré');}
+async function demo(page){await page.getByRole('button',{name:'Ajouter quatre élèves fictifs'}).click();await expect(page.locator('.list li')).toHaveCount(4);await saved(page);}
+async function backup(page){await page.getByRole('button',{name:'Sauvegarde',exact:true}).click();const download=page.waitForEvent('download');await page.getByRole('button',{name:'Exporter JSON'}).click();const d=await download;return JSON.parse(await fs.readFile(await d.path(),'utf8'));}
+test('acquisitions, draft, scores, export and persistence after reopening page',async({page})=>{
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));await open(page);await demo(page);
+  await page.getByRole('button',{name:'Acquisitions',exact:true}).click();await page.locator('#student').selectOption({label:'Alex Démo'});
+  await page.getByRole('button',{name:'Valider TT-01',exact:true}).click();await expect(page.getByRole('button',{name:'Acquis ✓',exact:true})).toBeDisabled();
+  await page.reload();await expect(page.getByRole('heading',{name:'Élèves',exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Rencontres',exact:true}).click();await page.getByRole('button',{name:'Préparer la séance'}).click();
+  await expect(page.getByRole('heading',{name:'Montante-descendante',exact:true})).toBeVisible();
+  for(const [i,name]of['Alex Démo','Camille Démo','Sacha Démo','Lou Démo'].entries()){
+    await page.getByRole('spinbutton',{name:`Table finale · ${name}`,exact:true}).fill(String(Math.floor(i/2)+1));await page.getByRole('spinbutton',{name:`Table finale · ${name}`,exact:true}).press('Tab');await saved(page);
+    await page.getByRole('spinbutton',{name:`Position finale · ${name}`,exact:true}).fill(String(i%2+1));await page.getByRole('spinbutton',{name:`Position finale · ${name}`,exact:true}).press('Tab');await saved(page);
+  }
+  await page.reload();await page.getByRole('button',{name:'Rencontres',exact:true}).click();
+  await expect(page.getByRole('spinbutton',{name:'Table finale · Sacha Démo',exact:true})).toHaveValue('2');
+  await page.getByRole('button',{name:'Enregistrer la séance'}).click();await expect(page.getByRole('heading',{name:'Nouvelle rencontre'})).toBeVisible();
+  await page.getByRole('button',{name:'Évaluations',exact:true}).click();await expect(page.getByRole('row').filter({hasText:'Alex Démo'})).toContainText('8,61');
+  const exported=await backup(page);expect(exported.schemaVersion).toBe(2);expect(exported.events).toHaveLength(1);expect(exported.sessions).toHaveLength(1);
+  // Close/reopen a page of the same browser context: IndexedDB must survive.
+  const context=page.context(),url=page.url();await page.close();const reopened=await context.newPage();await reopened.goto(url);
+  await expect(reopened.getByRole('heading',{name:'Élèves',exact:true})).toBeVisible();await expect(reopened.locator('.list li')).toHaveCount(4);
+  expect(errors).toEqual([]);
+});
+test('offline reload and local writes; no external app or relay requests',async({page,context,baseURL})=>{
+  const external=[];page.on('request',r=>{if(/^https?:/.test(r.url())&&new URL(r.url()).origin!==new URL(baseURL).origin)external.push(r.url());});
+  await open(page);await demo(page);await page.evaluate(()=>navigator.serviceWorker.ready);
+  await context.setOffline(true);await page.reload();await expect(page.getByRole('heading',{name:'Élèves',exact:true})).toBeVisible();
+  await expect(page.locator('#network')).toContainText('Hors connexion');
+  await page.getByRole('textbox',{name:'Nom et prénom'}).fill('Essai hors connexion');await page.getByRole('button',{name:'Ajouter un élève',exact:true}).click();
+  await expect(page.locator('.list li')).toHaveCount(5);await page.reload();await expect(page.locator('.list li')).toHaveCount(5);
+  await page.getByRole('button',{name:'Évaluations',exact:true}).click();await expect(page.getByRole('table')).toContainText('Essai hors connexion');
+  const b=await backup(page);expect(b.students).toHaveLength(5);expect(external).toEqual([]);
+});
+test('restore validates before replacement, then round-trips snapshot and rejects corrupted session',async({page})=>{
+  await open(page);await demo(page);const original=await backup(page);
+  await page.locator('#restore').setInputFiles({name:'bad.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...original,sessions:[{id:'bad',weight:-1}]}))});
+  await expect(page.locator('#message')).toBeVisible();expect((await backup(page)).students).toHaveLength(4);
+  const fresh={...original,students:[{id:'new',name:'Restauré Démo'}],events:[],sessions:[]};
+  page.once('dialog',dialog=>dialog.accept());await page.locator('#restore').setInputFiles({name:'valid.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fresh))});
+  await expect(page.locator('#message')).toBeHidden();await saved(page);const restored=await backup(page);expect(restored.students).toEqual(fresh.students);
+});
+test('theme, accessible controls, no horizontal overflow; Chromium installability diagnostics',async({page,context})=>{
+  await open(page);await page.getByRole('button',{name:'Sombre',exact:true}).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');await page.reload();await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+  await page.getByRole('button',{name:'Clair',exact:true}).click();await expect(page.locator('html')).toHaveAttribute('data-theme','light');
+  await demo(page);for(const name of['Acquisitions','Rencontres','Évaluations','Sauvegarde']){await page.getByRole('button',{name,exact:true}).click();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);}
+  const cdp=await context.newCDPSession(page);await cdp.send('Page.enable');
+  const result=await cdp.send('Page.getInstallabilityErrors');expect(result.installabilityErrors).toEqual([]);
+  const manifest=await cdp.send('Page.getAppManifest');expect(manifest.errors).toEqual([]);expect(JSON.parse(manifest.data).display).toBe('standalone');
+});
+test('simultaneous tabs cannot silently overwrite each other',async({page,context})=>{
+  await open(page);const second=await context.newPage();await open(second);await demo(page);
+  await second.getByRole('textbox',{name:'Nom et prénom'}).fill('Écriture périmée');await second.getByRole('button',{name:'Ajouter un élève',exact:true}).click();
+  await expect(second.locator('#message')).toContainText('autre onglet');await second.reload();await expect(second.locator('.list li')).toHaveCount(4);
+});
+
+test('legacy v02 data migrates without erasing original bytes',async({page})=>{
+  const legacy={schemaVersion:1,students:[{id:'a',name:'Migration Démo'}],cycle:2,events:[{id:'v',studentId:'a',acquisitionId:'TT-01',date:'2026-11-30T12:00:00Z'}],sessions:[]};
+  await page.addInitScript(value=>localStorage.setItem('tt-eps.test.v1',JSON.stringify(value)),legacy);
+  await page.goto('./');await expect(page.locator('.list li')).toHaveText(['Migration Démo']);
+  await expect(page.locator('#cycle')).toHaveValue('2');
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('tt-eps.test.v1')))).toEqual(legacy);
+  await page.getByRole('button',{name:'Acquisitions',exact:true}).click();await page.locator('#student').selectOption('a');await expect(page.getByRole('button',{name:'Acquis ✓'})).toBeDisabled();
+  expect((await backup(page)).schemaVersion).toBe(2);
+});
+
+test('Poules scores and explicit ATP sporting summary are usable through the UI',async({page})=>{
+  await open(page);await demo(page);await page.getByRole('button',{name:'Rencontres',exact:true}).click();
+  await page.locator('#mode').selectOption('Poules');await page.getByRole('button',{name:'Préparer la séance'}).click();
+  const names=['Alex Démo','Camille Démo','Sacha Démo','Lou Démo'];
+  let count=0;
+  for(let a=0;a<4;a++)for(let b=a+1;b<4;b++){
+    await page.locator('#ga').selectOption({label:names[a]});await page.locator('#gb').selectOption({label:names[b]});
+    await page.getByRole('spinbutton',{name:'Score A',exact:true}).fill('11');await page.getByRole('spinbutton',{name:'Score B',exact:true}).fill('9');
+    await page.getByRole('button',{name:'Ajouter le match',exact:true}).click();await expect(page.getByRole('button',{name:/Retirer le match/})).toHaveCount(++count);
+  }
+  await page.getByRole('button',{name:'Enregistrer la séance'}).click();await expect(page.getByRole('heading',{name:'Nouvelle rencontre'})).toBeVisible();
+  await page.locator('#mode').selectOption('ATP');await page.getByRole('button',{name:'Préparer la séance'}).click();
+  for(const [i,name]of names.entries())for(const [field,value]of[['Rang final',i+1],['Matchs',4],['Adversaires distincts',3]]){
+    const input=page.getByRole('spinbutton',{name:`${field} · ${name}`,exact:true});await input.fill(String(value));await input.press('Tab');await saved(page);
+  }
+  await page.getByRole('button',{name:'Enregistrer la séance'}).click();await expect(page.getByRole('heading',{name:'Nouvelle rencontre'})).toBeVisible();
+  const data=await backup(page);expect(data.sessions).toHaveLength(2);expect(data.sessions[0].games).toHaveLength(6);expect(data.sessions[1].rows.every(r=>r.status==='valid'&&r.matches===4)).toBe(true);
+});

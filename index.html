@@ -1,1 +1,41 @@
-<!doctype html><html lang="fr" data-eps-app="tennis-de-table-eps"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="manifest" href="manifest.webmanifest"><title>Tennis de table EPS</title><style>:root{color-scheme:light;--bg:#f8f8fc;--card:#fff;--fg:#25334d;--accent:#6650c8}html[data-theme=dark]{color-scheme:dark;--bg:#111820;--card:#202b35;--fg:#f2f6f8;--accent:#2c6f7c}*{box-sizing:border-box}body{font:16px system-ui;margin:auto;max-width:1000px;background:var(--bg);color:var(--fg);padding:16px}section{background:var(--card);border-radius:20px;padding:16px;margin:12px 0}button,input,select{font:inherit;min-height:44px;padding:8px;border-radius:8px;border:1px solid #8793a0;margin:3px;max-width:100%}button{background:var(--accent);color:white;cursor:pointer}label{display:block;padding:8px;border-bottom:1px solid #8793a055}input[type=checkbox]{min-height:24px;width:24px;vertical-align:middle}small{display:block}nav{display:flex;flex-wrap:wrap}h1{font-size:24px}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:8px;border-bottom:1px solid #8793a055}</style><header><h1>Tennis de table EPS · Test 0.2</h1><small id="network"></small><button onclick="theme('light')">☀ Clair</button><button onclick="theme('dark')">◐ Sombre</button></header><nav id="nav"></nav><main id="main"></main><script src="engine.js"></script><script src="meetings.js"></script><script src="app.js"></script></html>
+<!doctype html>
+<html lang="fr" data-eps-app="tennis-de-table-eps">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f8f8fc">
+  <meta name="description" content="Tennis de table EPS : acquisitions, rencontres et évaluations locales, utilisables hors connexion.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <script src="./theme/eps-theme-boot.js"></script>
+  <link rel="stylesheet" href="./theme/eps-theme.css">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <title>Tennis de table EPS</title>
+</head>
+<body class="eps-theme">
+  <a class="skip" href="#main">Aller au contenu</a>
+  <div class="shell">
+    <header>
+      <div class="brand"><img src="./icon.svg" width="54" height="54" alt=""><div><span class="eyebrow">GALAXIE EPS</span><h1>Tennis de table EPS</h1><p class="eps-muted">Version 0.2.1 · pilote</p></div></div>
+      <div class="eps-theme-selector" role="group" aria-label="Apparence"><span class="eps-theme-selector-label">Thème</span><button class="eps-button" data-action="light" aria-pressed="false">Clair</button><button class="eps-button" data-action="dark" aria-pressed="false">Sombre</button></div>
+    </header>
+    <div class="status-bar"><span id="network" role="status"></span><span id="saved" role="status">Chargement…</span></div>
+    <div id="message" role="alert" hidden></div>
+    <div id="update" class="eps-feedback" data-state="warning" hidden>Une mise à jour est disponible. Les données sont conservées. <button id="apply-update">Mettre à jour</button></div>
+    <nav id="nav" aria-label="Navigation principale"></nav>
+    <main id="main" tabindex="-1"><section><h2>Ouverture de l’application…</h2></section></main>
+    <footer><span>Aucune synchronisation activée · données sur cet appareil</span><button data-action="help" class="secondary">Installation et aide</button><button id="install" hidden>Installer l’application</button></footer>
+    <noscript>Activer JavaScript pour utiliser l’application.</noscript>
+  </div>
+  <script src="./engine.js" defer></script>
+  <script src="./model.js" defer></script>
+  <script src="./storage.js" defer></script>
+  <script src="./meetings.js" defer></script>
+  <script src="./app.js" defer></script>
+  <script src="./pwa.js" defer></script>
+</body>
+</html>

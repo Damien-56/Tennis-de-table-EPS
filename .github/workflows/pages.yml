@@ -1,0 +1,87 @@
+name: Validate and publish PWA
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      build-id: ${{ steps.version.outputs.build-id }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - name: Record build identity
+        id: version
+        run: node -e "require('node:fs').appendFileSync(process.env.GITHUB_OUTPUT,'build-id='+require('./dist/version.json').buildId+'\n')"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: validation-results
+          path: test-results/
+          retention-days: 7
+      - uses: actions/upload-pages-artifact@v4
+        if: github.event_name != 'pull_request'
+        with:
+          path: dist
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+      - uses: actions/deploy-pages@v4
+        id: deployment
+
+  verify-publication:
+    needs: [validate, deploy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TT_BASE_URL: ${{ needs.deploy.outputs.url }}
+      TT_EXPECTED_BUILD: ${{ needs.validate.outputs.build-id }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node scripts/verify-publication.cjs
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test app.spec.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: published-validation-results
+          path: test-results/
+          retention-days: 7

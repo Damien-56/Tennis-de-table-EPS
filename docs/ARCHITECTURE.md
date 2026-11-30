@@ -1,0 +1,43 @@
+# Architecture technique
+
+## Composants
+
+| Fichier | Responsabilité |
+|---|---|
+| `engine.js` | Calcul pur, cibles des trois cycles, protection C exacte et agrégation pondérée |
+| `catalog.json` | Référentiel V4 intact |
+| `model.js` | Validation du snapshot et des sauvegardes, migrations v1/v2 |
+| `storage.js` | Transactions IndexedDB, révision optimiste pour éviter les écrasements entre onglets |
+| `meetings.js` | Saisie et finalisation des trois modalités ; snapshots des acquisitions |
+| `app.js` | Navigation, interface et opérations métier persistées avant confirmation |
+| `pwa.js`, `sw.js` | Installation, précache et mise à jour explicite |
+| `theme/` | Copie locale du kit `eps.theme 1.0.0` |
+| `integration/eps-suite.json` | Identité proposée et indicateurs d’intégration tous désactivés |
+
+## Données et migrations
+
+Base IndexedDB : `tennis-de-table-eps`, version physique 1, magasin `app`, clé `state`. Enregistrement : `{schemaVersion:2, revision, savedAt, data}`. Le snapshot contient `students`, `events`, `sessions`, `cycle` et `draft`.
+
+Chaque mutation valide une copie, compare la révision dans la transaction, écrit, puis actualise l’interface. Une erreur de stockage ou un onglet périmé est signalé ; aucun succès fictif n’est affiché. Un snapshot illisible ne provoque pas le remplacement par un groupe vide.
+
+La clé historique `tt-eps.test.v1` est importée seulement si la nouvelle base est vide. Ses octets restent intacts. Les sauvegardes JSON v1 sont acceptées, la v2 porte l’identité applicative, les versions, la date et l’identifiant d’export. Les relations, types, doublons, acquisitions, rangs et coefficients sont contrôlés avant la transaction de remplacement. La restauration est un remplacement confirmé, sans fusion implicite.
+
+Le nom n’est jamais une clé de rapprochement. Une acquisition ne compte qu’une fois. Les acquisitions de séance sont figées à la préparation du brouillon ; les acquisitions finales sont prises dans l’historique courant. Une séance absente, dispensée, insuffisante ou sans adversaire de rang différent ne reçoit pas de zéro automatique.
+
+## Moteur
+
+Les cibles, poids W/A/L, fonctions H, relative et absolue, coefficients et protection C reprennent les sources historiques. La programmation dynamique énumère les sommes atteignables par famille et conserve la diversité maximale par état `(t,c)`. Aucun point fictif n’est ajouté. Le moteur retourne des nombres non arrondis ; l’interface arrondit à deux décimales.
+
+Les comparateurs sont les participants `valid`, de rang sportif différent, comme dans v02. L’alternative incluant les présents ATP insuffisants reste une décision pédagogique ouverte. La complétude affichée est un indicateur provisoire (4 séances / trois modalités), pas une clôture définitive.
+
+## Cache et mises à jour
+
+Le service worker a le scope relatif de l’application. Ses caches sont préfixés par `tennis-de-table-eps:<scope encodé>:` ; seuls ces caches sont nettoyés. Une empreinte du contenu, injectée par le build, renouvelle le cache même à version commerciale inchangée. Le précache est atomique : une ressource manquante fait échouer l’installation de ce worker.
+
+Un worker actualisé attend l’action **Mettre à jour**. IndexedDB et les caches étrangers ne sont jamais supprimés par la mise à jour. Aucun asset distant, police externe, relais ou compte cloud n’est requis. La CSP autorise les ressources de l’application et interdit les scripts inline et les connexions externes.
+
+## Protection des données
+
+Les sauvegardes JSON contiennent les données du groupe en clair. Les conserver dans un emplacement maîtrisé. Le navigateur peut évincer son stockage : la demande de persistance améliore sa conservation sans remplacer une sauvegarde externe. Aucun verrou local ou thème n’est présenté comme une authentification forte.
+
+La sauvegarde pédagogique, les éventuels futurs échanges EPS et les fichiers sources GitHub constituent des formats séparés. Aucun nom d’élève réel ne doit être publié dans le dépôt ou sur Pages.

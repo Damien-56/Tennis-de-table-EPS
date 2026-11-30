@@ -1,0 +1,13 @@
+{
+  "appId": "tennis-de-table-eps",
+  "activityId": "tennis-de-table",
+  "appVersion": "0.2.1",
+  "enabled": false,
+  "relayEnabled": false,
+  "automaticPublication": false,
+  "contract": { "schema": "eps.interop-envelope", "version": 1 },
+  "identityStatus": "proposed-pending-registry-adoption",
+  "resourceStatus": "proposed-pending-consumer-adoption",
+  "proposedResources": ["tt-catalog", "tt-session", "tt-acquisition", "tt-evaluation"],
+  "privacy": "local-only"
+}

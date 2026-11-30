@@ -1,1 +1,19 @@
-{"name":"Tennis de table EPS Test","short_name":"TT EPS Test","id":"./","start_url":"./","scope":"./","display":"standalone","background_color":"#f8f8fc","theme_color":"#6650c8","icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]}
+{
+  "name": "Tennis de table EPS",
+  "short_name": "TT EPS",
+  "description": "Acquisitions, rencontres et évaluations EPS, avec données locales et mode hors connexion.",
+  "lang": "fr",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8f8fc",
+  "theme_color": "#f8f8fc",
+  "prefer_related_applications": false,
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
