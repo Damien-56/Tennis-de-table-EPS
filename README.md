@@ -2,11 +2,15 @@
 
 PWA autonome issue de **TT-PWA-v02.zip**, destinée aux acquisitions, rencontres et notes provisoires en tennis de table EPS.
 
-Version candidate : **0.2.1**. Référentiel : **V4**, 60 acquisitions, 100 points. EPS Suite : **désactivée**.
+Version publiée : **0.2.1 — pilote**. Référentiel : **V4**, 60 acquisitions, 100 points. EPS Suite : **désactivée**.
 
 ## État de publication
 
-Le dépôt cible est `Damien-56/Tennis-de-table-EPS`. La publication distante et l’adresse fonctionnelle ne sont considérées comme validées qu’après création du dépôt, activation de Pages et réussite du contrôle `verify-publication`. Voir [le rapport de validation](docs/VALIDATION.md) pour l’état réellement observé.
+**Application : [Tennis de table EPS](https://damien-56.github.io/Tennis-de-table-EPS/)**
+
+[Dépôt GitHub](https://github.com/Damien-56/Tennis-de-table-EPS) · [versions](https://github.com/Damien-56/Tennis-de-table-EPS/releases) · [rapport de validation](docs/VALIDATION.md).
+
+GitHub Pages est activé avec GitHub Actions et HTTPS. Le premier déploiement a passé 27 tests unitaires, 23 essais navigateur avant publication et 21 essais sur l’adresse publiée. Le build vérifié est `d00831776c35d859`.
 
 ## Fonctions disponibles
 

@@ -1,6 +1,8 @@
 # Historique des versions
 
-## 0.2.1 — candidate, 30 novembre 2026
+## 0.2.1 — pilote publié, 30 novembre 2026
+
+Application HTTPS : https://damien-56.github.io/Tennis-de-table-EPS/. Build `d00831776c35d859` ; commit applicatif `e6441809f3d3679e2a12826580eaade898aff8f3`. Première chaîne de publication entièrement réussie : 27 tests unitaires, 23 essais navigateur locaux à la CI, puis 21 essais sur l’adresse publiée.
 
 - Préparation de la publication GitHub Pages avec validation préalable et contrôle de l’empreinte publiée.
 - Stockage IndexedDB transactionnel, protection contre les écrasements entre onglets et conservation des brouillons.
@@ -13,4 +15,4 @@
 
 ## 0.2.0 — source originale, 30 novembre 2026
 
-Import intégral des 9 fichiers de `TT-PWA-v02.zip`, sans modification, dans le commit initial et le tag `v0.2.0-source`. Prototype : groupe local, acquisitions, trois modalités, moteur V4 et cache expérimental.
+Import intégral des 9 fichiers de `TT-PWA-v02.zip`, sans modification, dans le commit GitHub `339b15633358e5a5708b397ed9f46e641e98a342` et le tag `v0.2.0-source`. Prototype : groupe local, acquisitions, trois modalités, moteur V4 et cache expérimental.

@@ -8,7 +8,7 @@ Archive `TT-PWA-v02.zip`, 11 633 octets, version du 30 novembre 2026. SHA-256 :
 19b94fbe21c9e02d046272ce461e09d6e92db4ecf87816fe5e74260985b1519b
 ```
 
-Les 9 fichiers sont importés à l’identique dans le commit initial `8f82bb2` et le tag `v0.2.0-source` : `manifest.webmanifest`, `engine.js`, `meetings.js`, `icon.svg`, `app.js`, `catalog.json`, `.nojekyll`, `sw.js`, `index.html`. Les corrections de publication sont distinctes de cet import.
+Les 9 fichiers sont importés à l’identique dans le commit GitHub `339b15633358e5a5708b397ed9f46e641e98a342` et le tag `v0.2.0-source` : `manifest.webmanifest`, `engine.js`, `meetings.js`, `icon.svg`, `app.js`, `catalog.json`, `.nojekyll`, `sw.js`, `index.html`. Les corrections de publication sont distinctes de cet import. L’arbre Git original est `222c88a4ecfe9a1566a73484a67a75b5f83f9357`.
 
 `catalog.json` est identique, octet pour octet, au fichier courant `TT_referentiel_V4.json` lu dans le projet. SHA-256 commun :
 
