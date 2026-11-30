@@ -1,4 +1,15 @@
 'use strict';
+function meetingFieldIssues(draft) {
+  if (!draft || draft.mode !== 'Montante-descendante') return [];
+  const issues = [];
+  for (const [row, result] of draft.rows.entries()) {
+    if (result.status !== 'valid') continue;
+    for (const [field, label] of [['start','table de départ'],['end','table finale'],['position','position finale (1 ou 2)']]) {
+      if (!Number.isInteger(result[field]) || result[field] < 1 || (field === 'position' && result[field] > 2)) issues.push({row,field,label});
+    }
+  }
+  return issues;
+}
 function finalizeMeeting(draft, cycle, id, date) {
   const d = structuredClone(draft);
   if (!d || !['Montante-descendante', 'Poules', 'ATP'].includes(d.mode)) throw new Error('Modalité invalide');
@@ -54,9 +65,10 @@ function meetingHTML() {
     <label for="weight">Coefficient</label><input id="weight" type="number" min="1" max="2" step="0.1" value="1">
     <button data-action="start-meeting" ${!activeStudents(db).length ? 'disabled' : ''}>Préparer la séance</button>
     <p class="eps-muted">${activeStudents(db).length ? 'Le brouillon est enregistré sur cet appareil.' : 'Ajouter des élèves actifs pour préparer une séance.'}</p></section>`;
-  const number = (i, key, title, min = 1) => `<label>${title}<input data-row="${i}" data-field="${key}" aria-label="${title} · ${esc(studentName(d.rows[i].studentId))}" type="number" min="${min}" value="${d.rows[i][key] || ''}" placeholder="À renseigner"></label>`;
+  const number = (i, key, title, min = 1) => `<label>${title}<input data-row="${i}" data-field="${key}" aria-label="${title} · ${esc(studentName(d.rows[i].studentId))}" type="number" min="${min}" ${key === 'position' ? 'max="2"' : ''} step="1" ${d.mode === 'Montante-descendante' ? 'required' : ''} value="${d.rows[i][key] || ''}" placeholder="À renseigner"></label>`;
   const options = d.rows.filter(r => r.status === 'valid').map(r => `<option value="${esc(r.studentId)}">${esc(studentName(r.studentId))}</option>`).join('');
   return `<section><h2>${esc(d.mode)}</h2><p>Cycle ${db.cycle} · coefficient ${d.weight} · brouillon enregistré</p>
+    ${d.mode === 'Montante-descendante' ? '<p>Renseigner la table de départ, la table finale et la position finale de chaque élève présent. Table 1 : table la plus haute. Position finale : 1 = premier à cette table, 2 = second.</p><p id="meeting-progress" role="status"></p>' : ''}
     ${d.mode === 'ATP' ? '<p class="eps-muted">Saisir le rang sportif de votre classement ATP. Le capital ATP cumulé n’est pas calculé dans cette version. Sans matchs détaillés, saisir les compteurs du bilan.</p>' : ''}
     ${d.rows.map((r,i) => `<fieldset><legend>${esc(studentName(r.studentId))}</legend>
       <label>Présence<select data-row="${i}" data-field="status" aria-label="Présence · ${esc(studentName(r.studentId))}">
@@ -69,6 +81,7 @@ function meetingHTML() {
       <label>Joueur A<select id="ga">${options}</select></label><label>Score A<input id="gx" type="number" min="0"></label>
       <label>Joueur B<select id="gb">${options}</select></label><label>Score B<input id="gy" type="number" min="0"></label></div>
       <button data-action="add-game">Ajouter le match</button><ul>${d.games.map((g,i) => `<li>${esc(studentName(g.a))} ${g.x} : ${g.y} ${esc(studentName(g.b))} <button class="secondary" data-action="remove-game" data-index="${i}">Retirer le match ${i+1}</button></li>`).join('')}</ul>`}
+    <div id="meeting-feedback" class="eps-feedback" data-state="error" role="alert" tabindex="-1" hidden></div>
     <div class="actions"><button data-action="finish-meeting">Enregistrer la séance</button><button class="secondary" data-action="cancel-meeting">Annuler le brouillon</button></div></section>`;
 }
-if (typeof module !== 'undefined') module.exports = { finalizeMeeting };
+if (typeof module !== 'undefined') module.exports = { finalizeMeeting, meetingFieldIssues };

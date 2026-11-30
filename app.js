@@ -1,20 +1,29 @@
 'use strict';
 let db, cat = [], revision = 0, page = 0, selected = '', level = 1, busy = false;
 let listText = '', listPreview = null, listOpen = false;
+let draftSavePromise = Promise.resolve(), draftSaving = false, pendingDraftEdits = null, finishingMeeting = false;
 const $ = id => document.getElementById(id);
 const uid = () => crypto.randomUUID();
 const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const statusLabels = { valid: 'Présent', absent: 'Absent', insufficient: 'Résultat insuffisant', dispensed: 'Dispensé' };
 const studentName = id => db.students.find(s => s.id === id)?.name || id;
 const displayMark = value => value === null ? '—' : value.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});
-function showError(error) { $('notice').hidden = true; $('message').textContent = error.message || String(error); $('message').hidden = false; }
+function showError(error) {
+  $('notice').hidden = true; $('message').textContent = error.message || String(error); $('message').hidden = false;
+  if ($('meeting-feedback')) {
+    $('meeting-feedback').textContent = error.message || String(error); $('meeting-feedback').hidden = false;
+    for (const issue of error.meetingIssues || []) document.querySelector(`[data-row="${issue.row}"][data-field="${issue.field}"]`)?.setAttribute('aria-invalid','true');
+    const first = error.meetingIssues?.[0];
+    (first ? document.querySelector(`[data-row="${first.row}"][data-field="${first.field}"]`) : $('meeting-feedback'))?.focus();
+  }
+}
 function showNotice(text) { $('message').hidden = true; $('notice').textContent = text; $('notice').hidden = false; }
 function saved(record) { $('saved').textContent = `Enregistré sur cet appareil · ${new Date(record.savedAt).toLocaleTimeString('fr-FR')}`; }
 async function commit(change) {
   if (busy) throw new Error('Enregistrement en cours. Réessayer dans un instant.');
+  const next = structuredClone(db); change(next); validateDatabase(next, cat);
   busy = true; $('notice').hidden = true; $('saved').textContent = 'Enregistrement…';
   try {
-    const next = structuredClone(db); change(next); validateDatabase(next, cat);
     const record = await TTStore.write(next, revision);
     db = next; revision = record.revision; saved(record);
     $('message').hidden = true;
@@ -27,6 +36,56 @@ function syncTheme() {
 EPSTheme.subscribe(syncTheme); syncTheme();
 function network() { $('network').textContent = navigator.onLine ? 'En ligne · données locales' : 'Hors connexion · données locales'; }
 addEventListener('online',network); addEventListener('offline',network); network();
+
+function meetingProgress() {
+  if (!$('meeting-progress') || !db.draft) return;
+  const incomplete = new Set(meetingFieldIssues(db.draft).map(issue=>issue.row)).size;
+  const count = db.draft.rows.filter(row=>row.status==='valid').length;
+  $('meeting-progress').textContent = `${count-incomplete} / ${count} élèves présents : résultats complets. Les absents et dispensés ne nécessitent pas de résultat.`;
+}
+function saveDraftFields() {
+  const controls = [...document.querySelectorAll('[data-row][data-field]')];
+  if (!db?.draft || !controls.length) return Promise.resolve();
+  pendingDraftEdits = controls.map(control=>({index:Number(control.dataset.row),field:control.dataset.field,
+    studentId:db.draft.rows[Number(control.dataset.row)].studentId,value:control.dataset.field==='status'?control.value:Number(control.value)}));
+  if (!draftSaving) {
+    draftSaving=true;
+    draftSavePromise=(async()=>{
+      try {
+        while (pendingDraftEdits) {
+          const edits=pendingDraftEdits;pendingDraftEdits=null;
+          assert(db.draft && edits.every(edit=>db.draft.rows[edit.index]?.studentId===edit.studentId),'Le brouillon a changé. Recharger avant de poursuivre.');
+          if (!edits.some(edit=>db.draft.rows[edit.index][edit.field]!==edit.value)) continue;
+          await commit(next=>{for(const edit of edits)next.draft.rows[edit.index][edit.field]=edit.value;});
+          meetingProgress();
+        }
+      } finally { draftSaving=false; }
+    })();
+  }
+  return draftSavePromise;
+}
+async function finishMeeting() {
+  if (finishingMeeting) return;
+  finishingMeeting=true;
+  const button=document.querySelector('[data-action="finish-meeting"]');if(button)button.disabled=true;
+  document.querySelectorAll('[data-row]').forEach(control=>{control.disabled=true;control.removeAttribute('aria-invalid');});
+  try {
+    await saveDraftFields();
+    const issues=meetingFieldIssues(db.draft);
+    if (issues.length) {
+      const first=issues[0], fields=issues.filter(issue=>issue.row===first.row).map(issue=>issue.label).join(', ');
+      const error=new Error(`Résultats à compléter pour ${studentName(db.draft.rows[first.row].studentId)} : ${fields}. Le brouillon est conservé.`);
+      error.meetingIssues=issues;throw error;
+    }
+    const session=finalizeMeeting(db.draft,db.cycle,uid(),new Date().toISOString());
+    await commit(next=>{next.sessions.push(session);next.draft=null;});
+    render();showNotice(`${session.mode} : séance enregistrée. Les résultats sont disponibles dans l’historique et les évaluations.`);
+  } finally {
+    finishingMeeting=false;
+    if(button?.isConnected)button.disabled=false;
+    document.querySelectorAll('[data-row]').forEach(control=>{control.disabled=false;});
+  }
+}
 
 function importSummary() {
   const entries = listPreview.entries, selectedCount = entries.filter(entry => entry.selected).length;
@@ -82,6 +141,7 @@ function render() {
   if (page === 5) html = `<section><h2>Installation et aide</h2><p>Sur ordinateur et Android : utiliser le bouton « Installer l’application » lorsqu’il est proposé, ou le menu d’installation du navigateur.</p><p>Sur iPhone et iPad : ouvrir cette adresse dans Safari, puis Partager → Sur l’écran d’accueil → Ajouter.</p><p>Ouvrir l’application une première fois en ligne et attendre « Hors connexion prêt ». Ensuite, les acquisitions, rencontres, évaluations et sauvegardes restent disponibles sans réseau.</p><p>Dans Élèves → Ajouter une liste, coller un nom complet par ligne, vérifier l’aperçu puis ajouter la sélection. Les homonymes peuvent être cochés explicitement.</p><p>Supprimer retire l’élève du groupe actif et conserve son historique. Élèves retirés → Restaurer permet de le retrouver. Terminer ou annuler une rencontre en brouillon avant de retirer un participant.</p><p>Les données sont propres à cet appareil et à ce navigateur. Utiliser Exporter JSON, puis Restaurer pour les transférer.</p><p><a href="./">Ouvrir la version Web</a></p><p>La version pilote reprend le groupe et les trois modalités de TT-PWA-v02. Le classement ATP cumulé, les classes multiples, les clôtures définitives et les échanges EPS Suite restent à réaliser.</p></section>`;
   $('main').innerHTML = html;
   if (page === 0) renderListPreview();
+  if (page === 2) meetingProgress();
 }
 
 async function startMeeting() {
@@ -116,6 +176,8 @@ async function action(button) {
   const name=button.dataset.action;
   if (name === 'light' || name === 'dark') { EPSTheme.set(name); return; }
   if (!db) return;
+  if (name === 'finish-meeting') { await finishMeeting();return; }
+  await saveDraftFields();
   if (name === 'nav') { page=Number(button.dataset.page); render(); return; }
   if (name === 'help') { page=5;render();return; }
   if (name === 'preview-list') {
@@ -149,7 +211,6 @@ async function action(button) {
   if (name === 'add-game') await addGame();
   if (name === 'remove-game') await commit(next=>next.draft.games.splice(Number(button.dataset.index),1));
   if (name === 'cancel-meeting' && confirm('Abandonner ce brouillon ? Les séances enregistrées sont conservées.')) await commit(next=>{next.draft=null;});
-  if (name === 'finish-meeting') await commit(next=>{next.sessions.push(finalizeMeeting(next.draft,next.cycle,uid(),new Date().toISOString()));next.draft=null;});
   if (name === 'backup') { downloadBackup(); return; }
   if (name === 'persist') {
     const granted=await navigator.storage?.persist?.(); $('persist-status').textContent=granted ? 'Conservation durable accordée par le navigateur. Garder aussi des exports JSON.' : 'Conservation durable non accordée. Conserver des exports JSON réguliers.'; return;
@@ -174,14 +235,17 @@ document.addEventListener('change',async event=>{
     if (el.id === 'level') { level=Number(el.value);render(); }
     if (el.id === 'restore') { await restore(el.files[0]);render(); }
     if (el.dataset.row !== undefined) {
-      const index=Number(el.dataset.row), field=el.dataset.field, value=field === 'status' ? el.value : Number(el.value);
-      await commit(next=>{next.draft.rows[index][field]=value;});
-      if (field === 'status') render();
+      await saveDraftFields();
+      if (el.dataset.field === 'status') render();
     }
   } catch(error) { showError(error); }
 });
 document.addEventListener('input',event=>{
   if(event.target.id==='student-list'){listText=event.target.value;listPreview=null;renderListPreview();}
+  if(event.target.dataset.row!==undefined){
+    if($('meeting-feedback'))$('meeting-feedback').hidden=true;
+    event.target.removeAttribute('aria-invalid');saveDraftFields().catch(showError);
+  }
 });
 document.addEventListener('toggle',event=>{if(event.target.id==='list-import')listOpen=event.target.open;},true);
 async function boot() {

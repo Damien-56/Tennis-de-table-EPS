@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const {emptyDatabase,validateDatabase,parseBackup,makeBackup,activeStudents,setStudentActive,previewStudentList}=require('../model');
-const {finalizeMeeting}=require('../meetings');
+const {finalizeMeeting,meetingFieldIssues}=require('../meetings');
 const {evaluateStudent,acquiredIds}=require('../engine');
 const catalog=require('../catalog.json');
 const date='2026-11-30T12:00:00.000Z';
@@ -83,4 +83,11 @@ test('retiring a draft participant is refused and optional active state accepts 
   assert.throws(()=>setStudentActive(db,'ghost',false));assert.throws(()=>setStudentActive(db,'a','false'));
   assert.equal(activeStudents(parseBackup({schemaVersion:1,...db},catalog)).length,4);
   db.draft=null;db.students[0].active='false';assert.throws(()=>validateDatabase(db,catalog));
+});
+test('Montante reports the precise missing table or position and ignores non-participants',()=>{
+  const d=draft();assert.deepEqual(meetingFieldIssues(d),[]);
+  d.rows[0].end=0;d.rows[0].position=3;d.rows[1].status='absent';d.rows[1].end=0;
+  assert.deepEqual(meetingFieldIssues(d).map(issue=>[issue.row,issue.field]),[[0,'end'],[0,'position']]);
+  d.rows[0].end=1;d.rows[0].position=1;assert.deepEqual(meetingFieldIssues(d),[]);finalizeMeeting(d,1,'s',date);
+  assert.deepEqual(meetingFieldIssues(null),[]);assert.deepEqual(meetingFieldIssues(draft('ATP')),[]);
 });

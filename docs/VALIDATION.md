@@ -1,36 +1,33 @@
-# Validation informatique — v0.2.2, 30 novembre 2026
+# Validation informatique — v0.2.3, 30 novembre 2026
 
 ## Résultat local
 
-La gestion des élèves v0.2.2 a passé **32 tests unitaires et 32 essais navigateur**, sans échec, test ignoré ou nouvelle tentative. Build : `d8f0142f1015c53d`. La publication sur [Tennis de table EPS](https://damien-56.github.io/Tennis-de-table-EPS/) est ensuite contrôlée par le workflow GitHub Actions, qui vérifie l’empreinte et rejoue les 30 essais applicatifs sur l’adresse HTTPS.
+Version 0.2.3 : **33 tests unitaires et 38 essais navigateur réussis**, sans échec, test ignoré ou nouvelle tentative. Build `7a21ce4b8fddc024`. Le workflow GitHub Actions doit ensuite vérifier l’identité de la publication HTTPS et y rejouer les 36 essais applicatifs.
 
-Le [rapport historique v0.2.1](validation/v0.2.1.md) conserve les preuves du premier déploiement. Le résumé structuré de cette recette est [v0.2.2.json](validation/v0.2.2.json).
+Les rapports [v0.2.1](validation/v0.2.1.md) et [v0.2.2](validation/v0.2.2.md) conservent les validations des versions précédentes. Le résumé structuré courant est [v0.2.3.json](validation/v0.2.3.json).
 
-## Contrôles de la gestion des élèves
+## Enregistrement des rencontres
 
-| Domaine | Résultat local observé |
+Le parcours avec écritures ralenties reproduisait l’échec : saisies successives, dernier champ encore actif, puis clic direct sur Enregistrer la séance. La finalisation ne passait pas. Après correction, ce même parcours enregistre exactement une séance avec les bonnes tables, positions et rangs, puis la retrouve hors connexion.
+
+Les contrôles vérifient aussi la persistance d’une valeur sans quitter son champ, la reprise après rechargement, le signalement local des champs manquants et la position finale limitée à 1 ou 2. Une saisie incomplète conserve le brouillon et son statut de sauvegarde ; elle ne déclenche plus un message de panne de stockage. L’explication des positions finales est affichée dans le formulaire.
+
+## Non-régression
+
+| Domaine | Résultat local |
 |---|---|
-| Ajout d’une liste | Aperçu avant ajout, choix des lignes, UUID indépendants, enregistrement atomique |
-| Noms | Accents, noms composés, normalisation Unicode, espaces et sauts de ligne contrôlés |
-| Répétitions | 24 lignes fictives dont une répétition proposent 23 ajouts ; homonyme volontaire possible |
-| Groupe existant | Noms actifs et retirés signalés ; aucune fusion d’identités ou d’acquisitions |
-| Aperçu périmé | Saisie modifiée invalidée ; changement de groupe bloquant avant nouvel aperçu |
-| Suppression | Confirmation, retrait du groupe actif, rechargement hors connexion conservé |
-| Restauration d’un élève | Même identifiant, acquisitions et séances conservées |
-| Évaluations | Résultats des anciens participants inchangés après retrait d’un adversaire |
-| Brouillon | Retrait d’un participant bloqué ; nouveaux brouillons limités aux élèves actifs |
-| Sauvegardes | Export/restauration avec élèves retirés, historiques et brouillon ; lecture v1/v2 |
-| Mise à jour PWA | Contenu actualisé malgré un ancien cache HTTP encore frais ; élèves actifs et retirés, thème et cache étranger conservés après remplacement explicite du worker |
-| Non-régression | Moteur V4, protection C, trois modalités, persistance, thème et installabilité Chromium |
+| Listes d’élèves | Aperçu, accents et noms composés, répétitions signalées, choix des homonymes, identifiants indépendants |
+| Suppression/restauration | Retrait réversible, acquisitions et comparateurs historiques conservés, brouillons protégés |
+| Moteur V4 | Catalogue et moteur inchangés ; parité Python, protection C, bornes et coefficients |
+| Trois modalités | Montante, matchs de poules et bilan ATP exercés par l’interface |
+| Sauvegardes | Export/restauration v2, lecture v1, relations et fichiers invalides refusés |
+| Persistance | Écriture pendant la saisie, rechargement, fermeture complète et conflit entre onglets |
+| Hors connexion | Saisie, finalisation, historique, listes et export opérationnels |
+| Mise à jour PWA | Contenu actualisé malgré le cache HTTP ; données, thème et caches étrangers conservés |
+| Galaxie EPS | Kit local, thème persistant, aucun appel EPS Suite ; intégration désactivée |
 
-Les essais applicatifs passent sur bureau 1 280 × 720, smartphone Pixel 7 émulé et tablette 820 × 1 180. Les deux essais de cycle de vie, fermeture complète du navigateur et mise à jour du service worker, passent sur bureau. L’import, le retrait et la restauration ont été exercés sans réseau. Les fixtures publiées sont fictives et aucun nom réel d’élève n’est présent dans les sources ou les rapports.
+Les 36 parcours applicatifs sont exécutés sur bureau 1 280 × 720, smartphone Pixel 7 émulé et tablette 820 × 1 180 sous Chromium. Deux essais supplémentaires de cycle de vie sont exécutés sur bureau. Environnement local : Node 24, Playwright 1.65.1, Chromium 158 externe au dépôt. La CI installe Chromium avec Playwright. Les fixtures utilisent uniquement des noms fictifs.
 
-Environnement local : Node 24, Playwright 1.65.1, Chromium 158 avec exécutable local externe au dépôt. Le téléchargement Chromium CDN est inaccessible dans cet environnement ; GitHub Actions installe le navigateur officiel avec Playwright avant ses propres tests.
+## Limites
 
-Le contrôle d’une installation existante a révélé qu’un précache standard pouvait réutiliser les anciens fichiers du cache HTTP après le téléchargement d’un nouveau worker. Le test reproduit d’abord cet échec avec un cache d’une heure, puis réussit avec le rechargement explicite des ressources. Ce scénario complète les tests sur un contexte neuf.
-
-## Portée
-
-Cette recette informatique couvre des navigateurs Chromium et des formats mobiles émulés. L’installation sur appareil physique et Safari/iOS restent à recetter. La suppression proposée est un retrait réversible : les données nominatives et les anciennes rencontres restent locales et sont incluses dans les sauvegardes. La mise à jour ne purge pas les données.
-
-Le moteur pédagogique et le catalogue V4 sont inchangés. Les classes multiples, l’import de fichiers CSV, les clôtures définitives, les rôles, les corrections historiques et les exports PDF restent hors des fonctions actuelles. EPS Suite reste désactivée ; aucun autre dépôt n’est modifié.
+La recette mobile est émulée ; aucune installation physique Android/iOS ni recette Safari n’est revendiquée. La suppression d’un élève reste réversible et conserve ses données dans les sauvegardes locales. Les classes multiples, imports de fichiers CSV, clôtures, rôles, corrections historiques, exports PDF et classement ATP cumulé restent hors des fonctions du pilote. Les règles pédagogiques V4 et la protection C sont conservées. Aucun autre dépôt de la Galaxie EPS n’est modifié.

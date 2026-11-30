@@ -138,3 +138,31 @@ test('Poules scores and explicit ATP sporting summary are usable through the UI'
   await page.getByRole('button',{name:'Enregistrer la séance'}).click();await expect(page.getByRole('heading',{name:'Nouvelle rencontre'})).toBeVisible();
   const data=await backup(page);expect(data.sessions).toHaveLength(2);expect(data.sessions[0].games).toHaveLength(6);expect(data.sessions[1].rows.every(r=>r.status==='valid'&&r.matches===4)).toBe(true);
 });
+
+test('Montante saves the last focused value in one click while draft writes are slow',async({page,context})=>{
+  await open(page);await demo(page);
+  await page.evaluate(()=>{const write=TTStore.write;TTStore.write=async(...args)=>{await new Promise(resolve=>setTimeout(resolve,150));return write(...args);};});
+  await page.getByRole('button',{name:'Rencontres',exact:true}).click();await page.getByRole('button',{name:'Préparer la séance'}).click();
+  await expect(page.getByRole('heading',{name:'Montante-descendante',exact:true})).toBeVisible();
+  const names=['Alex Démo','Camille Démo','Sacha Démo','Lou Démo'];
+  for(const [i,name] of names.entries()){
+    await page.getByRole('spinbutton',{name:`Table finale · ${name}`,exact:true}).fill(String(Math.floor(i/2)+1));
+    await page.getByRole('spinbutton',{name:`Position finale · ${name}`,exact:true}).fill(String(i%2+1));
+  }
+  // Click straight from the last field, without Tab or an artificial wait for each save.
+  await page.getByRole('button',{name:'Enregistrer la séance',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Nouvelle rencontre',exact:true})).toBeVisible();
+  const data=await backup(page);expect(data.sessions).toHaveLength(1);expect(data.sessions[0].rows.map(r=>[r.end,r.position,r.rank])).toEqual([[1,1,1],[1,2,2],[2,1,3],[2,2,4]]);expect(data.draft).toBeNull();
+  await context.setOffline(true);await page.reload();await page.getByRole('button',{name:'Rencontres',exact:true}).click();await expect(page.locator('main details')).toHaveCount(1);
+});
+
+test('Montante explains incomplete fields beside Save and input persists without leaving the field',async({page})=>{
+  await open(page);await demo(page);await page.getByRole('button',{name:'Rencontres',exact:true}).click();await page.getByRole('button',{name:'Préparer la séance'}).click();
+  await page.getByRole('button',{name:'Enregistrer la séance',exact:true}).click();
+  await expect(page.locator('#meeting-feedback')).toContainText('Alex Démo');await expect(page.locator('#saved')).not.toContainText('Échec');
+  const first=page.getByRole('spinbutton',{name:'Table finale · Alex Démo',exact:true});await expect(first).toBeFocused();await expect(first).toHaveAttribute('aria-invalid','true');
+  await first.fill('2');await saved(page);await page.reload();await page.getByRole('button',{name:'Rencontres',exact:true}).click();await expect(first).toHaveValue('2');
+  await page.getByRole('spinbutton',{name:'Position finale · Alex Démo',exact:true}).fill('3');await page.getByRole('button',{name:'Enregistrer la séance',exact:true}).click();
+  await expect(page.locator('#meeting-feedback')).toContainText('position finale');await expect(page.getByRole('spinbutton',{name:'Position finale · Alex Démo',exact:true})).toHaveAttribute('aria-invalid','true');
+  const data=await backup(page);expect(data.sessions).toEqual([]);expect(data.draft.rows[0].end).toBe(2);
+});

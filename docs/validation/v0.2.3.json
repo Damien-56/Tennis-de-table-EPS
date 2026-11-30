@@ -1,0 +1,40 @@
+{
+  "appVersion": "0.2.3",
+  "date": "2026-11-30",
+  "status": "local-validation-passed",
+  "buildId": "7a21ce4b8fddc024",
+  "unitTests": {
+    "passed": 33,
+    "failed": 0,
+    "skipped": 0
+  },
+  "browserTests": {
+    "passed": 38,
+    "failed": 0,
+    "skipped": 0,
+    "flaky": 0
+  },
+  "publishedBrowserTests": null,
+  "environments": [
+    "desktop-chromium",
+    "smartphone-chromium-emulated",
+    "tablet-chromium-emulated"
+  ],
+  "playwrightVersion": "1.65.1",
+  "chromiumVersion": "158",
+  "engineChanged": false,
+  "catalogChanged": false,
+  "schemaVersion": 2,
+  "features": [
+    "save-last-focused-field",
+    "serialized-draft-writes",
+    "montante-field-feedback",
+    "paste-list-preview",
+    "reversible-student-removal"
+  ],
+  "productionUrl": "https://damien-56.github.io/Tennis-de-table-EPS/",
+  "remoteRepository": "Damien-56/Tennis-de-table-EPS",
+  "remotePublished": false,
+  "epsSuiteEnabled": false,
+  "otherRepositoriesModified": []
+}

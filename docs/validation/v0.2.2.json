@@ -1,21 +1,46 @@
 {
   "appVersion": "0.2.2",
   "date": "2026-11-30",
-  "status": "local-validation-passed",
+  "status": "published-and-verified",
   "buildId": "d8f0142f1015c53d",
-  "unitTests": { "passed": 32, "failed": 0, "skipped": 0 },
-  "browserTests": { "passed": 32, "failed": 0, "skipped": 0, "flaky": 0 },
-  "publishedBrowserTests": null,
-  "environments": ["desktop-chromium", "smartphone-chromium-emulated", "tablet-chromium-emulated"],
+  "unitTests": {
+    "passed": 32,
+    "failed": 0,
+    "skipped": 0
+  },
+  "browserTests": {
+    "passed": 32,
+    "failed": 0,
+    "skipped": 0,
+    "flaky": 0
+  },
+  "publishedBrowserTests": {
+    "passed": 30,
+    "failed": 0,
+    "skipped": 0
+  },
+  "environments": [
+    "desktop-chromium",
+    "smartphone-chromium-emulated",
+    "tablet-chromium-emulated"
+  ],
   "playwrightVersion": "1.65.1",
   "chromiumVersion": "158",
   "engineChanged": false,
   "catalogChanged": false,
   "schemaVersion": 2,
-  "features": ["paste-list-preview", "explicit-homonyms", "reversible-student-removal", "historical-results-preserved"],
+  "features": [
+    "paste-list-preview",
+    "explicit-homonyms",
+    "reversible-student-removal",
+    "historical-results-preserved"
+  ],
   "productionUrl": "https://damien-56.github.io/Tennis-de-table-EPS/",
   "remoteRepository": "Damien-56/Tennis-de-table-EPS",
-  "remotePublished": false,
+  "remotePublished": true,
   "epsSuiteEnabled": false,
-  "otherRepositoriesModified": []
+  "otherRepositoriesModified": [],
+  "applicationSourceCommit": "8fb5bbd2bcd492fd42aaba67e6c90d2adce02da6",
+  "workflowRun": 46432871027,
+  "workflowUrl": "https://github.com/Damien-56/Tennis-de-table-EPS/actions/runs/46432871027"
 }

@@ -9,9 +9,12 @@ document.getElementById('install').addEventListener('click',async()=>{
   document.getElementById('install').hidden=true;
 });
 addEventListener('appinstalled',()=>{document.getElementById('install').hidden=true;installPrompt=null;});
-document.getElementById('apply-update').addEventListener('click',()=>{
-  if(busy){showError(new Error('Attendre la fin de l’enregistrement avant la mise à jour.'));return;}
-  updating=true;waitingWorker?.postMessage({type:'SKIP_WAITING'});
+document.getElementById('apply-update').addEventListener('click',async()=>{
+  try {
+    await saveDraftFields();
+    if(busy){showError(new Error('Attendre la fin de l’enregistrement avant la mise à jour.'));return;}
+    updating=true;waitingWorker?.postMessage({type:'SKIP_WAITING'});
+  } catch(error) { showError(error); }
 });
 function offerUpdate(worker){waitingWorker=worker;document.getElementById('update').hidden=false;}
 if('serviceWorker'in navigator){

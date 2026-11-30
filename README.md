@@ -2,7 +2,7 @@
 
 PWA autonome issue de **TT-PWA-v02.zip**, destinée aux acquisitions, rencontres et notes provisoires en tennis de table EPS.
 
-Version : **0.2.2 — pilote**. Référentiel : **V4**, 60 acquisitions, 100 points. EPS Suite : **désactivée**.
+Version : **0.2.3 — pilote**. Référentiel : **V4**, 60 acquisitions, 100 points. EPS Suite : **désactivée**.
 
 ## État de publication
 
@@ -36,6 +36,12 @@ Dans **Élèves → Ajouter une liste**, coller un nom complet par ligne, clique
 Les répétitions et les noms déjà présents, y compris parmi les élèves retirés, sont décochés dans l’aperçu. Cocher volontairement une ligne crée un homonyme avec un nouvel identifiant et un historique indépendant. Un nom présent parmi les élèves retirés peut aussi être réactivé avec **Restaurer**.
 
 Le bouton **Supprimer** retire l’élève du groupe actif après confirmation. Ses acquisitions et ses anciennes rencontres restent dans la base locale et les sauvegardes. **Élèves retirés → Restaurer** réactive le même élève. La suppression d’un participant au brouillon est bloquée jusqu’à la fin ou l’abandon de cette rencontre. Les nouveaux élèves et les restaurations prennent part aux prochaines préparations de séance.
+
+## Enregistrer une montante-descendante
+
+Pour chaque élève présent, renseigner sa table de départ, sa table finale et sa position finale : **1 = premier à cette table, 2 = second**. La table 1 est la plus haute du classement. Les élèves absents ou dispensés ne nécessitent pas de résultat.
+
+Le brouillon est enregistré pendant la saisie. **Enregistrer la séance** prend aussi en compte le champ encore sélectionné et attend les écritures en cours. Un résultat incomplet est indiqué près du bouton et le premier champ à corriger reçoit le focus. Le brouillon est conservé. Une confirmation apparaît après l’enregistrement effectif ; la séance est alors visible dans l’historique et les évaluations.
 
 ## Développement
 

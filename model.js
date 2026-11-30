@@ -1,5 +1,5 @@
 'use strict';
-const TT_VERSION = '0.2.2';
+const TT_VERSION = '0.2.3';
 const TT_APP_ID = 'tennis-de-table-eps';
 const TT_SCHEMA_VERSION = 2;
 const TT_MODES = ['Montante-descendante', 'Poules', 'ATP'];

@@ -28,6 +28,10 @@ Depuis la v0.2.2, `students[].active` est un booléen facultatif : absent ou `tr
 
 L’aperçu d’une liste reste en mémoire avant confirmation. Les noms sont normalisés en NFC, les espaces consécutifs réduits et les lignes vides ignorées. La comparaison sans distinction de casse sert uniquement à décocher les noms répétés ou déjà connus ; chaque ligne cochée reçoit un UUID neuf. Aucun rapprochement d’acquisitions par nom n’est effectué. Les limites sont 200 000 caractères, 1 000 noms par ajout et 200 caractères par nom. Une saisie modifiée invalide l’aperçu. La révision de départ est contrôlée avant l’ajout atomique ; le verrou optimiste IndexedDB protège aussi contre les autres onglets.
 
+Depuis la v0.2.3, les champs du brouillon déclenchent leur sauvegarde dès l’événement `input`. Les snapshots du formulaire sont séquencés ; les modifications reçues pendant une écriture sont regroupées dans le snapshot suivant. Le clic de finalisation relit l’ensemble des contrôles et attend cette file. La navigation et la mise à jour PWA attendent aussi les écritures de brouillon. Chaque écriture conserve le contrôle de révision IndexedDB, y compris face à un autre onglet.
+
+La finalisation verrouille temporairement les contrôles et empêche les doubles clics. Les résultats de montante sont contrôlés avant la transaction définitive ; les erreurs identifient le champ et l’élève dans l’interface locale. Les anciennes données restent intactes et un résultat incomplet ne remplace pas le statut de sauvegarde par une fausse panne de stockage. Le moteur reçoit toujours les mêmes tables, positions et rangs qu’auparavant.
+
 ## Moteur
 
 Les cibles, poids W/A/L, fonctions H, relative et absolue, coefficients et protection C reprennent les sources historiques. La programmation dynamique énumère les sommes atteignables par famille et conserve la diversité maximale par état `(t,c)`. Aucun point fictif n’est ajouté. Le moteur retourne des nombres non arrondis ; l’interface arrondit à deux décimales.
