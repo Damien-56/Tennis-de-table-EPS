@@ -1,7 +1,7 @@
 {
   "appId": "tennis-de-table-eps",
   "activityId": "tennis-de-table",
-  "appVersion": "0.2.1",
+  "appVersion": "0.2.2",
   "enabled": false,
   "relayEnabled": false,
   "automaticPublication": false,

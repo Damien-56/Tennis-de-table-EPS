@@ -1,16 +1,18 @@
 'use strict';
 let db, cat = [], revision = 0, page = 0, selected = '', level = 1, busy = false;
+let listText = '', listPreview = null, listOpen = false;
 const $ = id => document.getElementById(id);
 const uid = () => crypto.randomUUID();
 const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const statusLabels = { valid: 'Présent', absent: 'Absent', insufficient: 'Résultat insuffisant', dispensed: 'Dispensé' };
 const studentName = id => db.students.find(s => s.id === id)?.name || id;
 const displayMark = value => value === null ? '—' : value.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});
-function showError(error) { $('message').textContent = error.message || String(error); $('message').hidden = false; }
+function showError(error) { $('notice').hidden = true; $('message').textContent = error.message || String(error); $('message').hidden = false; }
+function showNotice(text) { $('message').hidden = true; $('notice').textContent = text; $('notice').hidden = false; }
 function saved(record) { $('saved').textContent = `Enregistré sur cet appareil · ${new Date(record.savedAt).toLocaleTimeString('fr-FR')}`; }
 async function commit(change) {
   if (busy) throw new Error('Enregistrement en cours. Réessayer dans un instant.');
-  busy = true; $('saved').textContent = 'Enregistrement…';
+  busy = true; $('notice').hidden = true; $('saved').textContent = 'Enregistrement…';
   try {
     const next = structuredClone(db); change(next); validateDatabase(next, cat);
     const record = await TTStore.write(next, revision);
@@ -26,8 +28,22 @@ EPSTheme.subscribe(syncTheme); syncTheme();
 function network() { $('network').textContent = navigator.onLine ? 'En ligne · données locales' : 'Hors connexion · données locales'; }
 addEventListener('online',network); addEventListener('offline',network); network();
 
+function importSummary() {
+  const entries = listPreview.entries, selectedCount = entries.filter(entry => entry.selected).length;
+  const repeatedCount = entries.filter(entry => entry.repeatedFrom !== null).length, existingCount = entries.filter(entry => entry.existingActive || entry.existingRemoved).length;
+  return `${entries.length} ligne${entries.length > 1 ? 's lues' : ' lue'} · ${selectedCount} élève${selectedCount > 1 ? 's' : ''} à ajouter · ${repeatedCount} ligne${repeatedCount > 1 ? 's répétées' : ' répétée'} · ${existingCount} nom${existingCount > 1 ? 's déjà présents' : ' déjà présent'}`;
+}
+function renderListPreview() {
+  if (!$('list-preview')) return;
+  $('list-preview').innerHTML = listPreview ? `<div class="import-preview"><p id="import-summary" role="status">${importSummary()}</p>
+    <p class="eps-muted">Les répétitions et les noms déjà présents sont décochés. Cocher une ligne pour ajouter volontairement un homonyme, avec son propre historique. Aucune donnée existante n’est fusionnée.</p>
+    <ul class="import-rows">${listPreview.entries.map((entry,index) => `<li><label class="check-row"><input type="checkbox" data-list-index="${index}" ${entry.selected ? 'checked' : ''}><span><strong>${esc(entry.name)}</strong><small>Ligne ${entry.line}${entry.repeatedFrom !== null ? ` · répétition de la ligne ${entry.repeatedFrom}` : ''}${entry.existingActive ? ' · nom déjà présent dans le groupe actif' : ''}${entry.existingRemoved ? ' · nom présent dans les élèves retirés : restauration possible ci-dessous' : ''}</small></span></label></li>`).join('')}</ul>
+    <div class="actions"><button data-action="apply-list" ${listPreview.entries.some(entry => entry.selected) ? '' : 'disabled'}>Ajouter les élèves sélectionnés</button><button class="secondary" data-action="cancel-list">Annuler l’aperçu</button></div></div>` : '';
+}
 function render() {
   if (!db) return;
+  const students = activeStudents(db), removed = db.students.filter(student => student.active === false);
+  if (!students.some(student => student.id === selected)) selected = '';
   $('nav').innerHTML = ['Élèves','Acquisitions','Rencontres','Évaluations','Sauvegarde'].map((label,i) =>
     `<button data-action="nav" data-page="${i}" ${page === i ? 'aria-current="page"' : ''}>${label}</button>`).join('');
   let html = '';
@@ -36,8 +52,13 @@ function render() {
     ${db.draft ? '<p class="eps-muted">Terminer ou annuler le brouillon de rencontre pour changer de cycle.</p>' : ''}
     <form id="add-student"><label for="name">Nom et prénom</label><input id="name" maxlength="200" autocomplete="off" required>
       <div class="actions"><button type="submit">Ajouter un élève</button><button type="button" class="secondary" data-action="demo">Ajouter quatre élèves fictifs</button></div></form>
-    <p>${db.students.length} élève${db.students.length > 1 ? 's' : ''}</p><ul class="list">${db.students.map(s => `<li>${esc(s.name)}</li>`).join('')}</ul></section>`;
-  if (page === 1) html = `<section><h2>Acquisitions V4</h2><div class="fields"><label>Élève<select id="student"><option value="">Choisir un élève</option>${db.students.map(s => `<option value="${esc(s.id)}" ${selected === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>
+    <details id="list-import" ${listOpen ? 'open' : ''}><summary>Ajouter une liste</summary><p>Coller un élève par ligne. Les accents et les noms composés sont conservés. Vérifier l’aperçu avant l’ajout.</p>
+      <label for="student-list">Liste d’élèves</label><textarea id="student-list" rows="8" maxlength="200000" spellcheck="false" aria-describedby="list-help">${esc(listText)}</textarea>
+      <p id="list-help" class="eps-muted">1 000 élèves maximum par ajout. Les nouvelles lignes créent de nouveaux élèves ; elles ne remplacent pas le groupe existant.</p>
+      <button data-action="preview-list">Vérifier la liste</button><div id="list-preview"></div></details>
+    <p id="student-count">${students.length} élève${students.length > 1 ? 's' : ''} dans le groupe actif</p><ul id="active-students" class="list roster">${students.map(s => `<li><span class="student-name">${esc(s.name)}</span><button class="secondary" data-action="remove-student" data-id="${esc(s.id)}" aria-label="Supprimer · ${esc(s.name)}">Supprimer</button></li>`).join('')}</ul>
+    ${removed.length ? `<details id="removed-students"><summary>Élèves retirés (${removed.length})</summary><p class="eps-muted">Leurs acquisitions et anciennes rencontres sont conservées. Ils ne participent plus aux nouvelles séances. Restaurer réactive le même élève, avec son historique.</p><ul class="removed-roster roster">${removed.map(s => `<li><span class="student-name">${esc(s.name)}</span><button class="secondary" data-action="restore-student" data-id="${esc(s.id)}" aria-label="Restaurer · ${esc(s.name)}">Restaurer</button></li>`).join('')}</ul></details>` : ''}</section>`;
+  if (page === 1) html = `<section><h2>Acquisitions V4</h2><div class="fields"><label>Élève<select id="student"><option value="">Choisir un élève</option>${students.map(s => `<option value="${esc(s.id)}" ${selected === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>
     <label>Niveau<select id="level">${[1,2,3].map(n => `<option value="${n}" ${level === n ? 'selected' : ''}>Niveau ${n}</option>`).join('')}</select></label></div>
     <p class="eps-muted">Protocole P1 : distribution non conforme rejouée, série consécutive remise à zéro en cas de faute. Zones matérialisées et adaptation pour les gauchers. Critères V4 expérimentaux.</p>
     ${selected ? cat.filter(c => c.niveau === level).map(c => {
@@ -46,10 +67,10 @@ function render() {
     }).join('') : '<p>Choisir un élève pour consulter et valider ses acquisitions.</p>'}</section>`;
   if (page === 2) html = meetingHTML() + `<section><h2>Historique · cycle ${db.cycle}</h2>${db.sessions.filter(s => s.cycle === db.cycle).map(s =>
     `<details><summary>${esc(s.mode)} · ${new Date(s.date).toLocaleDateString('fr-FR')} · coefficient ${s.weight}</summary><ul class="list">${s.rows.map(r => `<li>${esc(studentName(r.studentId))} · ${statusLabels[r.status]} · rang ${r.rank || '—'}${r.matches !== undefined ? ` · ${r.matches} matchs` : ''}${r.start !== undefined ? ` · tables ${r.start} → ${r.end}` : ''}</li>`).join('')}</ul>${(s.games || []).map(g => `<p>${esc(studentName(g.a))} ${g.x} : ${g.y} ${esc(studentName(g.b))}</p>`).join('')}</details>`).join('') || '<p>Aucune séance enregistrée dans ce cycle.</p>'}</section>`;
-  if (page === 3) html = `<section><h2>Notes provisoires · cycle ${db.cycle}</h2><p class="eps-muted">Le seuil indicatif reste 4 séances valides et les 3 modalités. Aucune note définitive n’est produite dans cette version pilote.</p><div class="table-wrap"><table><caption>Le tiret indique une note non calculable, jamais un zéro automatique.</caption><thead><tr><th scope="col">Élève</th><th scope="col">Capital</th><th scope="col">Note /20</th><th scope="col">Séances</th></tr></thead><tbody>${db.students.map(s => {
+  if (page === 3) html = `<section><h2>Notes provisoires · cycle ${db.cycle}</h2><p class="eps-muted">Le seuil indicatif reste 4 séances valides et les 3 modalités. Aucune note définitive n’est produite dans cette version pilote.</p><div class="table-wrap"><table><caption>Le tiret indique une note non calculable, jamais un zéro automatique.</caption><thead><tr><th scope="col">Élève</th><th scope="col">Capital</th><th scope="col">Note /20</th><th scope="col">Séances</th></tr></thead><tbody>${students.map(s => {
     const result = evaluateStudent(db,cat,s.id);
     return `<tr><td>${esc(s.name)}</td><td>${result.capital}</td><td>${displayMark(result.grade)}</td><td>${result.n} · ${result.complete ? 'seuil indicatif atteint' : 'incomplet'}</td></tr>`;
-  }).join('')}</tbody></table></div>${db.students.map(s => {
+  }).join('')}</tbody></table></div>${students.map(s => {
     const result = evaluateStudent(db,cat,s.id);
     return `<details><summary>Détail · ${esc(s.name)}</summary><p>Technique finale : ${displayMark(result.final)} · somme des coefficients : ${result.denominator}</p>${result.parts.map(p => `<p>${esc(p.mode)} : contribution protégée ${displayMark(p.session)} · gain de protection ${displayMark(p.protectionGain)} · valeurs brutes : technique ${displayMark(p.rawContinuous)}, relative ${displayMark(p.rawRelative)}, absolue ${displayMark(p.absolute)} · coefficient ${p.weight}</p>`).join('')}</details>`;
   }).join('')}</section>`;
@@ -58,13 +79,15 @@ function render() {
     <p class="eps-muted">La restauration remplace ce groupe après contrôle et confirmation. La sauvegarde existante est enregistrée localement jusqu’à la réussite de la transaction. Les anciennes sauvegardes v1 sont acceptées.</p>
     <button data-action="persist" class="secondary">Demander la conservation des données</button><p id="persist-status" role="status"></p>
     <p>Version ${TT_VERSION} · schéma ${TT_SCHEMA_VERSION} · référentiel V4</p><p>EPS Suite : intégration préparée, désactivée. Aucun relais ou échange automatique.</p></section>`;
-  if (page === 5) html = `<section><h2>Installation et aide</h2><p>Sur ordinateur et Android : utiliser le bouton « Installer l’application » lorsqu’il est proposé, ou le menu d’installation du navigateur.</p><p>Sur iPhone et iPad : ouvrir cette adresse dans Safari, puis Partager → Sur l’écran d’accueil → Ajouter.</p><p>Ouvrir l’application une première fois en ligne et attendre « Hors connexion prêt ». Ensuite, les acquisitions, rencontres, évaluations et sauvegardes restent disponibles sans réseau.</p><p>Les données sont propres à cet appareil et à ce navigateur. Utiliser Exporter JSON, puis Restaurer pour les transférer.</p><p><a href="./">Ouvrir la version Web</a></p><p>La version pilote reprend le groupe et les trois modalités de TT-PWA-v02. Le classement ATP cumulé, les classes multiples, les clôtures définitives et les échanges EPS Suite restent à réaliser.</p></section>`;
+  if (page === 5) html = `<section><h2>Installation et aide</h2><p>Sur ordinateur et Android : utiliser le bouton « Installer l’application » lorsqu’il est proposé, ou le menu d’installation du navigateur.</p><p>Sur iPhone et iPad : ouvrir cette adresse dans Safari, puis Partager → Sur l’écran d’accueil → Ajouter.</p><p>Ouvrir l’application une première fois en ligne et attendre « Hors connexion prêt ». Ensuite, les acquisitions, rencontres, évaluations et sauvegardes restent disponibles sans réseau.</p><p>Dans Élèves → Ajouter une liste, coller un nom complet par ligne, vérifier l’aperçu puis ajouter la sélection. Les homonymes peuvent être cochés explicitement.</p><p>Supprimer retire l’élève du groupe actif et conserve son historique. Élèves retirés → Restaurer permet de le retrouver. Terminer ou annuler une rencontre en brouillon avant de retirer un participant.</p><p>Les données sont propres à cet appareil et à ce navigateur. Utiliser Exporter JSON, puis Restaurer pour les transférer.</p><p><a href="./">Ouvrir la version Web</a></p><p>La version pilote reprend le groupe et les trois modalités de TT-PWA-v02. Le classement ATP cumulé, les classes multiples, les clôtures définitives et les échanges EPS Suite restent à réaliser.</p></section>`;
   $('main').innerHTML = html;
+  if (page === 0) renderListPreview();
 }
 
 async function startMeeting() {
   const mode = $('mode').value, weight = Number($('weight').value);
-  await commit(next => { next.draft = { mode, weight, games: [], rows: next.students.map((s,i) => ({
+  assert(activeStudents(db).length >= 2, 'Ajouter au moins deux élèves au groupe actif.');
+  await commit(next => { next.draft = { mode, weight, games: [], rows: activeStudents(next).map((s,i) => ({
     studentId:s.id, status:'valid', rank:0, start:Math.floor(i/2)+1, end:0, position:0,
     pool:Math.floor(i/6)+1, matches:0, opponents:0, ids:acquiredIds(next,s.id)
   })) }; });
@@ -87,6 +110,7 @@ async function restore(file) {
   const next=parseBackup(JSON.parse(await file.text()),cat);
   if (!confirm(`Restaurer ${next.students.length} élèves, ${next.events.length} validations et ${next.sessions.length} séances ? Les données actuelles seront remplacées. Exporter d’abord pour les conserver.`)) return;
   await commit(d => { for (const key of Object.keys(d)) delete d[key]; Object.assign(d,next); }); selected='';
+  listPreview=null;listText='';listOpen=false;
 }
 async function action(button) {
   const name=button.dataset.action;
@@ -94,12 +118,31 @@ async function action(button) {
   if (!db) return;
   if (name === 'nav') { page=Number(button.dataset.page); render(); return; }
   if (name === 'help') { page=5;render();return; }
+  if (name === 'preview-list') {
+    listText=$('student-list').value;listOpen=true;
+    listPreview={revision,entries:previewStudentList(listText,db.students)};renderListPreview();$('message').hidden=true;return;
+  }
+  if (name === 'cancel-list') { listPreview=null;renderListPreview();return; }
+  if (name === 'apply-list') {
+    assert(listPreview && listPreview.revision === revision,'Le groupe a changé. Vérifier à nouveau la liste avant l’ajout.');
+    const entries=listPreview.entries.filter(entry=>entry.selected);assert(entries.length,'Sélectionner au moins une ligne.');
+    await commit(next=>{for(const entry of entries)next.students.push({id:uid(),name:entry.name});});
+    listPreview=null;listText='';listOpen=false;showNotice(`${entries.length} élève${entries.length>1?'s':''} ajouté${entries.length>1?'s':''} au groupe actif.`);
+  }
+  if (name === 'remove-student') {
+    const id=button.dataset.id,student=db.students.find(item=>item.id===id);assert(student,'Élève introuvable');
+    assert(!db.draft?.rows.some(row=>row.studentId===id),'Terminer ou annuler le brouillon de rencontre avant de supprimer cet élève de la liste.');
+    if(!confirm(`Supprimer ${student.name} de la liste active ? Ses acquisitions et anciennes rencontres seront conservées. Il pourra être restauré dans « Élèves retirés ».`))return;
+    await commit(next=>setStudentActive(next,id,false));if(selected===id)selected='';
+    showNotice('Élève retiré du groupe actif. Son historique est conservé ; restauration possible dans « Élèves retirés ».');
+  }
+  if (name === 'restore-student') { await commit(next=>setStudentActive(next,button.dataset.id,true));showNotice('Élève restauré avec son historique.'); }
   if (name === 'demo') {
     if (db.students.length && !confirm('Ajouter quatre élèves fictifs au groupe existant ?')) return;
     await commit(next => { for (const name of ['Alex Démo','Camille Démo','Sacha Démo','Lou Démo']) next.students.push({id:uid(),name}); });
   }
   if (name === 'validate') {
-    assert(selected,'Choisir un élève'); const acquisitionId=button.dataset.id;
+    assert(activeStudents(db).some(student=>student.id===selected),'Choisir un élève actif'); const acquisitionId=button.dataset.id;
     if (!acquiredIds(db,selected).includes(acquisitionId)) await commit(next => next.events.push({id:uid(),studentId:selected,acquisitionId,date:new Date().toISOString(),referenceVersion:4}));
   }
   if (name === 'start-meeting') await startMeeting();
@@ -116,12 +159,16 @@ async function action(button) {
 document.addEventListener('click',event=>{const button=event.target.closest('[data-action]');if(button)action(button).catch(showError);});
 document.addEventListener('submit',event=>{
   if (event.target.id !== 'add-student') return;event.preventDefault();
-  const name=$('name').value.trim();if (!name) return;
+  const name=$('name').value.normalize('NFC').trim().replace(/\s+/gu,' ');if (!name) return;
   commit(next=>next.students.push({id:uid(),name})).then(render).catch(showError);
 });
 document.addEventListener('change',async event=>{
   const el=event.target;
   try {
+    if (el.dataset.listIndex !== undefined && listPreview) {
+      listPreview.entries[Number(el.dataset.listIndex)].selected=el.checked;
+      $('import-summary').textContent=importSummary();document.querySelector('[data-action="apply-list"]').disabled=!listPreview.entries.some(entry=>entry.selected);
+    }
     if (el.id === 'cycle') { assert(!db.draft,'Terminer le brouillon');await commit(next=>{next.cycle=Number(el.value);});render(); }
     if (el.id === 'student') { selected=el.value;render(); }
     if (el.id === 'level') { level=Number(el.value);render(); }
@@ -133,6 +180,10 @@ document.addEventListener('change',async event=>{
     }
   } catch(error) { showError(error); }
 });
+document.addEventListener('input',event=>{
+  if(event.target.id==='student-list'){listText=event.target.value;listPreview=null;renderListPreview();}
+});
+document.addEventListener('toggle',event=>{if(event.target.id==='list-import')listOpen=event.target.open;},true);
 async function boot() {
   try {
     const response=await fetch('./catalog.json');if(!response.ok)throw new Error('Catalogue indisponible');cat=await response.json();

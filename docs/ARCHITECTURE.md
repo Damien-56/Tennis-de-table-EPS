@@ -24,6 +24,10 @@ La clé historique `tt-eps.test.v1` est importée seulement si la nouvelle base 
 
 Le nom n’est jamais une clé de rapprochement. Une acquisition ne compte qu’une fois. Les acquisitions de séance sont figées à la préparation du brouillon ; les acquisitions finales sont prises dans l’historique courant. Une séance absente, dispensée, insuffisante ou sans adversaire de rang différent ne reçoit pas de zéro automatique.
 
+Depuis la v0.2.2, `students[].active` est un booléen facultatif : absent ou `true` signifie actif, `false` signifie retiré. Cette extension conserve le schéma de sauvegarde v2 et accepte les données historiques sans ce champ. Retirer un élève modifie uniquement ce booléen : son identifiant, ses acquisitions et les lignes des anciennes séances restent intacts. Les comparateurs historiques incluent tous les participants valides enregistrés, même retirés ensuite. La restauration réactive le même identifiant. Les listes de choix, les évaluations affichées et les nouveaux brouillons utilisent uniquement les élèves actifs. Un participant d’un brouillon ne peut pas être retiré avant sa finalisation ou son abandon.
+
+L’aperçu d’une liste reste en mémoire avant confirmation. Les noms sont normalisés en NFC, les espaces consécutifs réduits et les lignes vides ignorées. La comparaison sans distinction de casse sert uniquement à décocher les noms répétés ou déjà connus ; chaque ligne cochée reçoit un UUID neuf. Aucun rapprochement d’acquisitions par nom n’est effectué. Les limites sont 200 000 caractères, 1 000 noms par ajout et 200 caractères par nom. Une saisie modifiée invalide l’aperçu. La révision de départ est contrôlée avant l’ajout atomique ; le verrou optimiste IndexedDB protège aussi contre les autres onglets.
+
 ## Moteur
 
 Les cibles, poids W/A/L, fonctions H, relative et absolue, coefficients et protection C reprennent les sources historiques. La programmation dynamique énumère les sommes atteignables par famille et conserve la diversité maximale par état `(t,c)`. Aucun point fictif n’est ajouté. Le moteur retourne des nombres non arrondis ; l’interface arrondit à deux décimales.

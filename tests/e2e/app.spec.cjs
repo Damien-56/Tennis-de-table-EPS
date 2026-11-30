@@ -61,11 +61,63 @@ test('simultaneous tabs cannot silently overwrite each other',async({page,contex
 test('legacy v02 data migrates without erasing original bytes',async({page})=>{
   const legacy={schemaVersion:1,students:[{id:'a',name:'Migration Démo'}],cycle:2,events:[{id:'v',studentId:'a',acquisitionId:'TT-01',date:'2026-11-30T12:00:00Z'}],sessions:[]};
   await page.addInitScript(value=>localStorage.setItem('tt-eps.test.v1',JSON.stringify(value)),legacy);
-  await page.goto('./');await expect(page.locator('.list li')).toHaveText(['Migration Démo']);
+  await page.goto('./');await expect(page.locator('#active-students .student-name')).toHaveText(['Migration Démo']);
   await expect(page.locator('#cycle')).toHaveValue('2');
   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('tt-eps.test.v1')))).toEqual(legacy);
   await page.getByRole('button',{name:'Acquisitions',exact:true}).click();await page.locator('#student').selectOption('a');await expect(page.getByRole('button',{name:'Acquis ✓'})).toBeDisabled();
   expect((await backup(page)).schemaVersion).toBe(2);
+});
+
+test('paste preview detects duplicates, allows explicit homonyms and persists offline without implicit merging',async({page,context})=>{
+  await open(page);await page.getByText('Ajouter une liste',{exact:true}).click();
+  const lines=Array.from({length:23},(_,i)=>`FICTIF COMPOSÉ Élève ${String(i+1).padStart(2,'0')}`);lines.splice(18,0,lines[17]);
+  await page.getByRole('textbox',{name:'Liste d’élèves',exact:true}).fill(lines.join('\n'));
+  await page.getByRole('button',{name:'Vérifier la liste'}).click();
+  await expect(page.locator('#import-summary')).toContainText('24 lignes lues · 23 élèves à ajouter · 1 ligne répétée');
+  await expect(page.getByRole('checkbox')).toHaveCount(24);await expect(page.getByRole('checkbox').nth(18)).not.toBeChecked();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.getByRole('button',{name:'Ajouter les élèves sélectionnés'}).click();await expect(page.locator('#active-students > li')).toHaveCount(23);
+  await expect(page.locator('#notice')).toContainText('23 élèves ajoutés');
+  await context.setOffline(true);await page.reload();await expect(page.locator('#active-students > li')).toHaveCount(23);
+  await page.getByText('Ajouter une liste',{exact:true}).click();await page.getByRole('textbox',{name:'Liste d’élèves',exact:true}).fill(lines[0]);
+  await page.getByRole('button',{name:'Vérifier la liste'}).click();await expect(page.getByRole('button',{name:'Ajouter les élèves sélectionnés'})).toBeDisabled();
+  await expect(page.locator('#import-summary')).toContainText('0 élève à ajouter');await page.getByRole('checkbox').check();
+  await page.getByRole('button',{name:'Ajouter les élèves sélectionnés'}).click();await expect(page.locator('#active-students > li')).toHaveCount(24);
+  const data=await backup(page);expect(new Set(data.students.map(s=>s.id)).size).toBe(24);
+  expect(data.students.filter(s=>s.name===lines[0])).toHaveLength(2);expect(data.events).toEqual([]);
+});
+
+test('list edits invalidate preview and an intervening group change requires a fresh preview',async({page})=>{
+  await open(page);await page.getByText('Ajouter une liste',{exact:true}).click();
+  const input=page.getByRole('textbox',{name:'Liste d’élèves',exact:true});await input.fill('FICTIF Élève ajouté en liste');
+  await page.getByRole('button',{name:'Vérifier la liste'}).click();
+  await page.getByRole('textbox',{name:'Nom et prénom',exact:true}).fill('FICTIF Élève individuel');await page.getByRole('button',{name:'Ajouter un élève',exact:true}).click();
+  await expect(page.locator('#active-students > li')).toHaveCount(1);
+  await page.getByRole('button',{name:'Ajouter les élèves sélectionnés'}).click();await expect(page.locator('#message')).toContainText('Le groupe a changé');
+  await page.getByRole('button',{name:'Vérifier la liste'}).click();await input.fill('FICTIF Nouvelle ligne');await expect(page.locator('#import-summary')).toHaveCount(0);
+  await page.getByRole('button',{name:'Vérifier la liste'}).click();await page.getByRole('button',{name:'Ajouter les élèves sélectionnés'}).click();
+  await expect(page.locator('#active-students .student-name')).toHaveText(['FICTIF Élève individuel','FICTIF Nouvelle ligne']);
+});
+
+test('remove and restore retain historical results and backup; draft participants are protected',async({page,context})=>{
+  await open(page);await demo(page);const snapshot=await backup(page);
+  snapshot.events=[{id:'validation-demo',studentId:snapshot.students[0].id,acquisitionId:'TT-01',date:'2026-11-30T12:00:00Z'}];
+  snapshot.sessions=[{id:'session-demo',cycle:1,mode:'Montante-descendante',weight:1,date:'2026-11-30T12:00:00Z',games:[],
+    rows:snapshot.students.map((s,i)=>({studentId:s.id,status:'valid',rank:i+1,ids:i===0?['TT-01']:[]}))}];
+  page.once('dialog',dialog=>dialog.accept());await page.locator('#restore').setInputFiles({name:'demo.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(snapshot))});await saved(page);
+  await page.getByRole('button',{name:'Évaluations',exact:true}).click();const before=await page.getByRole('row').filter({hasText:'Camille Démo'}).innerText();
+  await page.getByRole('button',{name:'Élèves',exact:true}).click();page.once('dialog',dialog=>dialog.dismiss());await page.getByRole('button',{name:'Supprimer · Alex Démo',exact:true}).click();await expect(page.locator('#active-students > li')).toHaveCount(4);
+  page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Supprimer · Alex Démo',exact:true}).click();await expect(page.locator('#active-students > li')).toHaveCount(3);
+  await context.setOffline(true);await page.reload();await expect(page.locator('#active-students > li')).toHaveCount(3);
+  await page.getByRole('button',{name:'Acquisitions',exact:true}).click();await expect(page.locator('#student option')).toHaveCount(4);await expect(page.locator('#student')).not.toContainText('Alex Démo');
+  await page.getByRole('button',{name:'Évaluations',exact:true}).click();await expect(page.getByRole('row')).toHaveCount(4);expect(await page.getByRole('row').filter({hasText:'Camille Démo'}).innerText()).toBe(before);
+  await page.getByRole('button',{name:'Rencontres',exact:true}).click();await page.getByText('Montante-descendante ·',{exact:false}).click();await expect(page.locator('main')).toContainText('Alex Démo');
+  await page.getByRole('button',{name:'Préparer la séance'}).click();await page.getByRole('button',{name:'Élèves',exact:true}).click();
+  await page.getByRole('button',{name:'Supprimer · Camille Démo',exact:true}).click();await expect(page.locator('#message')).toContainText('brouillon');await expect(page.locator('#active-students > li')).toHaveCount(3);
+  const retired=await backup(page);expect(retired.students).toHaveLength(4);expect(retired.students[0]).toEqual({...snapshot.students[0],active:false});expect(retired.sessions).toEqual(snapshot.sessions);expect(retired.events).toEqual(snapshot.events);expect(retired.draft.rows).toHaveLength(3);
+  page.once('dialog',dialog=>dialog.accept());await page.locator('#restore').setInputFiles({name:'retired.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(retired))});await saved(page);
+  await page.getByRole('button',{name:'Élèves',exact:true}).click();await page.locator('#removed-students summary').click();await page.getByRole('button',{name:'Restaurer · Alex Démo',exact:true}).click();
+  await expect(page.locator('#active-students > li')).toHaveCount(4);const restored=await backup(page);expect(restored.students[0]).toEqual({...snapshot.students[0],active:true});expect(restored.events).toEqual(snapshot.events);expect(restored.sessions).toEqual(snapshot.sessions);
 });
 
 test('Poules scores and explicit ATP sporting summary are usable through the UI',async({page})=>{

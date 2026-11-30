@@ -1,5 +1,14 @@
 # Historique des versions
 
+## 0.2.2 — gestion des élèves, 30 novembre 2026
+
+- Ajout d’une liste par copier-coller avec aperçu, choix individuel des lignes et enregistrement atomique.
+- Noms complets, accents et noms composés conservés ; répétitions et noms existants décochés par défaut, homonymes possibles sur choix explicite, identifiants indépendants.
+- Suppression réversible du groupe actif et restauration avec le même identifiant et les acquisitions conservées.
+- Conservation intégrale des anciennes séances et de leurs comparateurs pour préserver les évaluations ; nouveaux brouillons limités aux élèves actifs.
+- Protection des participants aux rencontres en brouillon ; sauvegardes v1/v2 et mise à jour PWA compatibles.
+- 32 tests unitaires et 32 essais navigateur locaux réussis sur ordinateur, smartphone et tablette émulés. Référentiel V4, moteur et protection C inchangés ; EPS Suite désactivée.
+
 ## 0.2.1 — pilote publié, 30 novembre 2026
 
 Application HTTPS : https://damien-56.github.io/Tennis-de-table-EPS/. Build `d00831776c35d859` ; commit applicatif `e6441809f3d3679e2a12826580eaade898aff8f3`. Première chaîne de publication entièrement réussie : 27 tests unitaires, 23 essais navigateur locaux à la CI, puis 21 essais sur l’adresse publiée.

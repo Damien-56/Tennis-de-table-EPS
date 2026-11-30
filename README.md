@@ -2,7 +2,7 @@
 
 PWA autonome issue de **TT-PWA-v02.zip**, destinée aux acquisitions, rencontres et notes provisoires en tennis de table EPS.
 
-Version publiée : **0.2.1 — pilote**. Référentiel : **V4**, 60 acquisitions, 100 points. EPS Suite : **désactivée**.
+Version : **0.2.2 — pilote**. Référentiel : **V4**, 60 acquisitions, 100 points. EPS Suite : **désactivée**.
 
 ## État de publication
 
@@ -10,11 +10,13 @@ Version publiée : **0.2.1 — pilote**. Référentiel : **V4**, 60 acquisitions
 
 [Dépôt GitHub](https://github.com/Damien-56/Tennis-de-table-EPS) · [versions](https://github.com/Damien-56/Tennis-de-table-EPS/releases) · [rapport de validation](docs/VALIDATION.md).
 
-GitHub Pages est activé avec GitHub Actions et HTTPS. Le premier déploiement a passé 27 tests unitaires, 23 essais navigateur avant publication et 21 essais sur l’adresse publiée. Le build vérifié est `d00831776c35d859`.
+GitHub Pages est activé avec GitHub Actions et HTTPS. Chaque publication est précédée de tests unitaires et navigateur, puis contrôlée sur l’adresse publique. Les résultats et l’identité du build figurent dans le [rapport de validation](docs/VALIDATION.md).
 
 ## Fonctions disponibles
 
 - Groupe local d’élèves avec identifiants stables ; choix du cycle 1, 2 ou 3.
+- Ajout d’une liste par copier-coller, aperçu et choix des lignes ; accents, noms composés et homonymes conservés.
+- Suppression réversible du groupe actif et restauration avec historique ; anciennes évaluations conservées.
 - Validation des acquisitions V4, conservées entre les cycles.
 - Montante-descendante, poules avec matchs détaillés et bilan ATP saisi explicitement.
 - Notes provisoires avec protection C exacte sur les sous-ensembles réellement acquis ; détail des contributions.
@@ -26,6 +28,14 @@ GitHub Pages est activé avec GitHub Actions et HTTPS. Le premier déploiement a
 Ouvrir l’adresse de l’application en ligne et attendre **Hors connexion prêt**. Sur Chrome/Edge ordinateur ou Android, utiliser le menu ou bouton d’installation. Sur iPhone/iPad, ouvrir dans Safari puis **Partager → Sur l’écran d’accueil**. La version Web reste accessible sans installation.
 
 Les données sont propres à l’appareil, au navigateur et à l’origine Web. Exporter un JSON pour les transférer ; un changement d’adresse ne déplace pas les données automatiquement. La restauration vérifie le fichier et demande confirmation avant remplacement. Le stockage local ne constitue pas une authentification enseignant.
+
+## Gérer les élèves
+
+Dans **Élèves → Ajouter une liste**, coller un nom complet par ligne, cliquer sur **Vérifier la liste**, puis **Ajouter les élèves sélectionnés**. Jusqu’à 1 000 lignes peuvent être ajoutées en une fois. Le groupe existant est conservé.
+
+Les répétitions et les noms déjà présents, y compris parmi les élèves retirés, sont décochés dans l’aperçu. Cocher volontairement une ligne crée un homonyme avec un nouvel identifiant et un historique indépendant. Un nom présent parmi les élèves retirés peut aussi être réactivé avec **Restaurer**.
+
+Le bouton **Supprimer** retire l’élève du groupe actif après confirmation. Ses acquisitions et ses anciennes rencontres restent dans la base locale et les sauvegardes. **Élèves retirés → Restaurer** réactive le même élève. La suppression d’un participant au brouillon est bloquée jusqu’à la fin ou l’abandon de cette rencontre. Les nouveaux élèves et les restaurations prennent part aux prochaines préparations de séance.
 
 ## Développement
 

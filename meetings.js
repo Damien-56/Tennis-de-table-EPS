@@ -52,8 +52,8 @@ function meetingHTML() {
   if (!d) return `<section><h2>Nouvelle rencontre</h2>
     <label for="mode">Modalité</label><select id="mode">${TT_MODES.map(m => `<option>${m}</option>`).join('')}</select>
     <label for="weight">Coefficient</label><input id="weight" type="number" min="1" max="2" step="0.1" value="1">
-    <button data-action="start-meeting" ${!db.students.length ? 'disabled' : ''}>Préparer la séance</button>
-    <p class="eps-muted">${db.students.length ? 'Le brouillon est enregistré sur cet appareil.' : 'Ajouter des élèves pour préparer une séance.'}</p></section>`;
+    <button data-action="start-meeting" ${!activeStudents(db).length ? 'disabled' : ''}>Préparer la séance</button>
+    <p class="eps-muted">${activeStudents(db).length ? 'Le brouillon est enregistré sur cet appareil.' : 'Ajouter des élèves actifs pour préparer une séance.'}</p></section>`;
   const number = (i, key, title, min = 1) => `<label>${title}<input data-row="${i}" data-field="${key}" aria-label="${title} · ${esc(studentName(d.rows[i].studentId))}" type="number" min="${min}" value="${d.rows[i][key] || ''}" placeholder="À renseigner"></label>`;
   const options = d.rows.filter(r => r.status === 'valid').map(r => `<option value="${esc(r.studentId)}">${esc(studentName(r.studentId))}</option>`).join('');
   return `<section><h2>${esc(d.mode)}</h2><p>Cycle ${db.cycle} · coefficient ${d.weight} · brouillon enregistré</p>

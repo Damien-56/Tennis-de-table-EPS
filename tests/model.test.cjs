@@ -1,6 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const {emptyDatabase,validateDatabase,parseBackup,makeBackup}=require('../model');
+const {emptyDatabase,validateDatabase,parseBackup,makeBackup,activeStudents,setStudentActive,previewStudentList}=require('../model');
 const {finalizeMeeting}=require('../meetings');
+const {evaluateStudent,acquiredIds}=require('../engine');
 const catalog=require('../catalog.json');
 const date='2026-11-30T12:00:00.000Z';
 function data(){return {...emptyDatabase(),students:[{id:'a',name:'A'},{id:'b',name:'B'},{id:'c',name:'C'},{id:'d',name:'D'}]};}
@@ -47,4 +48,39 @@ test('ATP: explicit sporting rank, minimum counts, no double retention',()=>{
 test('absent participants with recorded games block finalization',()=>{
   const d=draft('ATP');d.rows[0].status='absent';d.games=[{id:'1',a:'a',b:'b',x:11,y:9}];
   assert.throws(()=>finalizeMeeting(d,1,'s',date));
+});
+test('pasted lists preserve full compound names and accents while warning about repeated or known names',()=>{
+  const students=[{id:'old',name:'FICTIF COMPOSÉ Élève 01'},{id:'retired',name:'FICTIF Élève retiré',active:false}];
+  const rows=previewStudentList('\n FICTIF\tCOMPOSE\u0301  Élève 01 \r\nFICTIF Élève 02\rFICTIF Élève 02\nFICTIF Élève retiré\n',students);
+  assert.equal(rows.length,4);assert.equal(rows[0].name,'FICTIF COMPOSÉ Élève 01');assert.equal(rows[0].line,2);
+  assert.deepEqual(rows.map(row=>row.selected),[false,true,false,false]);
+  assert.equal(rows[0].existingActive,1);assert.equal(rows[2].repeatedFrom,3);assert.equal(rows[3].existingRemoved,1);
+  assert.equal(previewStudentList('fictif composé élève 01',students)[0].selected,false);
+});
+test('24 pasted rows propose 23 distinct pupils; names never merge identities or acquisitions',()=>{
+  const lines=Array.from({length:23},(_,i)=>`FICTIF COMPOSÉ Élève ${String(i+1).padStart(2,'0')}`);lines.splice(18,0,lines[17]);
+  const rows=previewStudentList(lines.join('\n'),[]);assert.equal(rows.length,24);assert.equal(rows.filter(row=>row.selected).length,23);
+  const db=data();db.students[1].name=db.students[0].name;db.events.push({id:'e',studentId:'a',acquisitionId:'TT-01',date});
+  validateDatabase(db,catalog);assert.deepEqual(acquiredIds(db,'a'),['TT-01']);assert.deepEqual(acquiredIds(db,'b'),[]);
+});
+test('list input limits reject invalid text before creating pupils',()=>{
+  for(const input of ['', ' \n\t ', null, 'x'.repeat(201), 'x'.repeat(200001), Array(1001).fill('Fictif').join('\n')])assert.throws(()=>previewStudentList(input,[]));
+  assert.equal(previewStudentList(Array(1000).fill('Fictif').join('\n'),[]).length,1000);
+});
+test('retirement preserves historical comparisons, acquisitions, identities and versioned backup',()=>{
+  const db=data();db.events=[{id:'e',studentId:'a',acquisitionId:'TT-01',date}];
+  const d=draft();d.rows[0].ids=['TT-01'];db.sessions=[finalizeMeeting(d,1,'s',date)];
+  const before=structuredClone(db),grades=db.students.map(student=>evaluateStudent(db,catalog,student.id));
+  setStudentActive(db,'a',false);assert.equal(activeStudents(db).length,3);
+  assert.deepEqual(db.events,before.events);assert.deepEqual(db.sessions,before.sessions);
+  assert.deepEqual(db.students.map(student=>evaluateStudent(db,catalog,student.id)),grades);
+  assert.deepEqual(parseBackup(makeBackup(db),catalog),db);
+  setStudentActive(db,'a',true);assert.equal(activeStudents(db).length,4);assert.equal(db.students[0].id,'a');assert.deepEqual(acquiredIds(db,'a'),['TT-01']);
+});
+test('retiring a draft participant is refused and optional active state accepts legacy snapshots',()=>{
+  const db=data();db.draft=draft();const before=structuredClone(db);
+  assert.throws(()=>setStudentActive(db,'a',false),/brouillon/);assert.deepEqual(db,before);
+  assert.throws(()=>setStudentActive(db,'ghost',false));assert.throws(()=>setStudentActive(db,'a','false'));
+  assert.equal(activeStudents(parseBackup({schemaVersion:1,...db},catalog)).length,4);
+  db.draft=null;db.students[0].active='false';assert.throws(()=>validateDatabase(db,catalog));
 });

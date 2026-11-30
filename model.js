@@ -1,11 +1,46 @@
 'use strict';
-const TT_VERSION = '0.2.1';
+const TT_VERSION = '0.2.2';
 const TT_APP_ID = 'tennis-de-table-eps';
 const TT_SCHEMA_VERSION = 2;
 const TT_MODES = ['Montante-descendante', 'Poules', 'ATP'];
 const TT_STATUSES = ['valid', 'absent', 'insufficient', 'dispensed'];
 function emptyDatabase() { return { students: [], sessions: [], cycle: 1, events: [], draft: null }; }
 function assert(condition, message) { if (!condition) throw new Error(message); }
+function activeStudents(database) { return database.students.filter(student => student.active !== false); }
+function setStudentActive(database, studentId, active) {
+  assert(typeof active === 'boolean', 'État de l’élève invalide');
+  const student = database.students.find(item => item.id === studentId);
+  assert(student, 'Élève introuvable');
+  if (!active) assert(!database.draft?.rows.some(row => row.studentId === studentId),
+    'Terminer ou annuler le brouillon de rencontre avant de supprimer cet élève de la liste.');
+  student.active = active;
+}
+function previewStudentList(text, students) {
+  assert(typeof text === 'string' && text.length <= 200000, 'Liste trop volumineuse (200 000 caractères maximum)');
+  const normalize = value => value.normalize('NFC').trim().replace(/\s+/gu, ' ');
+  const key = value => normalize(value).toLocaleLowerCase('fr-FR');
+  const existing = new Map();
+  for (const student of students) {
+    const name = key(student.name), counts = existing.get(name) || { active: 0, removed: 0 };
+    counts[student.active === false ? 'removed' : 'active']++;
+    existing.set(name, counts);
+  }
+  const seen = new Map(), entries = [];
+  for (const [index, line] of text.split(/\r\n|\r|\n/u).entries()) {
+    const name = normalize(line);
+    if (!name) continue;
+    assert(name.length <= 200, `Ligne ${index + 1} : nom trop long (200 caractères maximum)`);
+    assert(entries.length < 1000, 'Ajouter au maximum 1 000 élèves à la fois');
+    const normalized = key(name), firstLine = seen.get(normalized);
+    const matches = existing.get(normalized) || { active: 0, removed: 0 };
+    entries.push({ name, line: index + 1, repeatedFrom: firstLine ?? null,
+      existingActive: matches.active, existingRemoved: matches.removed,
+      selected: firstLine === undefined && matches.active === 0 && matches.removed === 0 });
+    if (firstLine === undefined) seen.set(normalized, index + 1);
+  }
+  assert(entries.length > 0, 'Coller au moins un nom, avec un élève par ligne.');
+  return entries;
+}
 function uniqueIds(items, label) {
   const ids = new Set();
   for (const item of items) {
@@ -22,7 +57,10 @@ function validateDatabase(value, catalog) {
   const students = uniqueIds(value.students, 'Élèves');
   uniqueIds(value.sessions, 'Séances'); uniqueIds(value.events, 'Validations');
   const acquisitions = new Set(catalog.map(c => c.id));
-  for (const student of value.students) assert(typeof student.name === 'string' && student.name.trim() && student.name.length <= 200, 'Nom invalide');
+  for (const student of value.students) {
+    assert(typeof student.name === 'string' && student.name.trim() && student.name.length <= 200, 'Nom invalide');
+    assert(student.active === undefined || typeof student.active === 'boolean', 'État actif de l’élève invalide');
+  }
   const pairs = new Set();
   for (const event of value.events) {
     assert(students.has(event.studentId) && acquisitions.has(event.acquisitionId), 'Validation orpheline');
@@ -70,4 +108,4 @@ function makeBackup(database) {
     exportId: crypto.randomUUID(), exportedAt: new Date().toISOString(), referenceVersion: 4,
     ruleVersion: 'V4-Protection-C' };
 }
-if (typeof module !== 'undefined') module.exports = { emptyDatabase, validateDatabase, parseBackup, makeBackup, TT_VERSION, TT_APP_ID, TT_SCHEMA_VERSION };
+if (typeof module !== 'undefined') module.exports = { emptyDatabase, validateDatabase, parseBackup, makeBackup, activeStudents, setStudentActive, previewStudentList, TT_VERSION, TT_APP_ID, TT_SCHEMA_VERSION };

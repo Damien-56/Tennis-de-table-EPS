@@ -11,7 +11,7 @@ test('data survives fully closing and reopening a persistent browser',async({},i
     await page.getByRole('textbox',{name:'Nom et prénom'}).fill('Reprise Démo');await page.getByRole('button',{name:'Ajouter un élève',exact:true}).click();await expect(page.locator('.list li')).toHaveCount(1);
     await page.getByRole('button',{name:'Sombre',exact:true}).click();await context.close();context=null;
     context=await chromium.launchPersistentContext(profile,options);page=await context.newPage();await page.goto(base);
-    await expect(page.locator('.list li')).toHaveText(['Reprise Démo']);await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+    await expect(page.locator('#active-students .student-name')).toHaveText(['Reprise Démo']);await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
   }finally{await context?.close();await fs.rm(profile,{recursive:true,force:true});}
 });
 
@@ -21,7 +21,7 @@ test('explicit service worker update retains data and leaves foreign caches unto
     const name=new URL(req.url,'http://local').pathname.replace('/Tennis-de-table-EPS/','')||'index.html';
     try{
       let data=await fs.readFile(path.join(root,name));
-      if(name==='sw.js')data=Buffer.from(data.toString().replace(/0\.2\.1-[a-f0-9]{16}/,`0.2.1-${version}`));
+      if(name==='sw.js')data=Buffer.from(data.toString().replace(/\d+\.\d+\.\d+-[a-f0-9]{16}/,`0.0.0-${version}`));
       const mime={'.js':'text/javascript','.html':'text/html','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.svg':'image/svg+xml'};
       res.writeHead(200,{'Content-Type':mime[path.extname(name)]||'application/octet-stream','Cache-Control':'no-store'});res.end(data);
     }catch{res.writeHead(404);res.end();}
@@ -32,6 +32,7 @@ test('explicit service worker update retains data and leaves foreign caches unto
     const page=await context.newPage(),base=`http://127.0.0.1:${server.address().port}/Tennis-de-table-EPS/`;
     await page.goto(base);await expect(page.locator('#offline-ready')).toBeVisible();
     await page.getByRole('button',{name:'Ajouter quatre élèves fictifs'}).click();await expect(page.locator('.list li')).toHaveCount(4);
+    page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Supprimer · Lou Démo',exact:true}).click();await expect(page.locator('#active-students > li')).toHaveCount(3);
     await page.getByRole('button',{name:'Sombre',exact:true}).click();
     await page.evaluate(()=>caches.open('other-galaxy-app-test').then(c=>c.put('./foreign',new Response('keep'))));
     version='second';await page.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update();});
@@ -39,11 +40,11 @@ test('explicit service worker update retains data and leaves foreign caches unto
     // A new worker must wait for the user's explicit update action.
     expect(await page.evaluate(async()=>[...(await caches.keys())].some(k=>k.endsWith('first')))).toBe(true);
     await page.getByRole('button',{name:'Mettre à jour',exact:true}).click();
-    await expect(page.locator('#update')).toBeHidden();await expect(page.locator('.list li')).toHaveCount(4);
+    await expect(page.locator('#update')).toBeHidden();await expect(page.locator('#active-students > li')).toHaveCount(3);await expect(page.locator('#removed-students summary')).toContainText('(1)');
     await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
     await expect.poll(()=>page.evaluate(async()=>caches.keys())).not.toContainEqual(expect.stringMatching(/first$/));
     expect(await page.evaluate(()=>caches.has('other-galaxy-app-test'))).toBe(true);
-    await context.setOffline(true);await page.reload();await expect(page.locator('.list li')).toHaveCount(4);
+    await context.setOffline(true);await page.reload();await expect(page.locator('#active-students > li')).toHaveCount(3);await expect(page.locator('#removed-students summary')).toContainText('(1)');
   }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
 });
 
