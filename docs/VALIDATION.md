@@ -1,8 +1,10 @@
 # Validation informatique — v0.2.3, 30 novembre 2026
 
-## Résultat local
+## Résultat publié et vérifié
 
-Version 0.2.3 : **34 tests unitaires et 41 essais navigateur réussis**, sans échec, test ignoré ou nouvelle tentative. Build `d408294e277fe73c`. Le workflow GitHub Actions doit ensuite vérifier l’identité de la publication HTTPS et y rejouer les 39 essais applicatifs.
+Version 0.2.3 : **34 tests unitaires et 41 essais navigateur réussis**, sans échec, test ignoré ou nouvelle tentative. Build `d408294e277fe73c`. Le [workflow 46465335482](https://github.com/Damien-56/Tennis-de-table-EPS/actions/runs/46465335482) a réussi la validation, le déploiement et la vérification de publication. Les **39 essais applicatifs sur HTTPS** ont réussi avec le build attendu.
+
+Application : [Tennis de table EPS](https://damien-56.github.io/Tennis-de-table-EPS/). [Version GitHub v0.2.3](https://github.com/Damien-56/Tennis-de-table-EPS/releases/tag/v0.2.3), commit source `324770e4a4c3797a1219aa640a5f05d8a954c0e3`, arbre `40f551742562dd5e4a52df265128f33666eb6de7`.
 
 Les rapports [v0.2.1](validation/v0.2.1.md) et [v0.2.2](validation/v0.2.2.md) conservent les validations des versions précédentes. Le résumé structuré courant est [v0.2.3.json](validation/v0.2.3.json).
 
@@ -12,9 +14,11 @@ Le parcours avec écritures ralenties reproduisait l’échec : saisies successi
 
 Les contrôles vérifient aussi la persistance d’une valeur sans quitter son champ, la reprise après rechargement, le signalement local des champs manquants et la position finale limitée à 1 ou 2. Une saisie incomplète conserve le brouillon et son statut de sauvegarde ; elle ne déclenche plus un message de panne de stockage. La position finale est facultative : un parcours complet enregistre la séance avec toutes les positions vides et vérifie les ex æquo par table. Les cas partiellement renseignés et les anciennes données sans position sont aussi vérifiés. L’explication est affichée dans le formulaire.
 
+La mise à jour 0.2.2 → 0.2.3 a aussi été appliquée dans le navigateur Work. Le groupe fictif et son brouillon ont été conservés. Une montante-descendante a ensuite été enregistrée avec les quatre positions laissées vides ; l’historique affiche les rangs 1, 1, 3, 3 attendus.
+
 ## Non-régression
 
-| Domaine | Résultat local |
+| Domaine | Résultat local et CI |
 |---|---|
 | Listes d’élèves | Aperçu, accents et noms composés, répétitions signalées, choix des homonymes, identifiants indépendants |
 | Suppression/restauration | Retrait réversible, acquisitions et comparateurs historiques conservés, brouillons protégés |

@@ -1,7 +1,7 @@
 {
   "appVersion": "0.2.3",
   "date": "2026-11-30",
-  "status": "local-validation-passed",
+  "status": "published-and-verified",
   "buildId": "d408294e277fe73c",
   "unitTests": {
     "passed": 34,
@@ -14,7 +14,11 @@
     "skipped": 0,
     "flaky": 0
   },
-  "publishedBrowserTests": null,
+  "publishedBrowserTests": {
+    "passed": 39,
+    "failed": 0,
+    "skipped": 0
+  },
   "environments": [
     "desktop-chromium",
     "smartphone-chromium-emulated",
@@ -35,7 +39,15 @@
   ],
   "productionUrl": "https://damien-56.github.io/Tennis-de-table-EPS/",
   "remoteRepository": "Damien-56/Tennis-de-table-EPS",
-  "remotePublished": false,
+  "remotePublished": true,
   "epsSuiteEnabled": false,
-  "otherRepositoriesModified": []
+  "otherRepositoriesModified": [],
+  "applicationSourceCommit": "324770e4a4c3797a1219aa640a5f05d8a954c0e3",
+  "applicationSourceTree": "40f551742562dd5e4a52df265128f33666eb6de7",
+  "workflowRun": 46465335482,
+  "workflowUrl": "https://github.com/Damien-56/Tennis-de-table-EPS/actions/runs/46465335482",
+  "releaseTag": "v0.2.3",
+  "releaseUrl": "https://github.com/Damien-56/Tennis-de-table-EPS/releases/tag/v0.2.3",
+  "workBrowserUpdateVerified": true,
+  "workBrowserSaveWithoutPositionVerified": true
 }

@@ -2,6 +2,8 @@
 
 ## 0.2.3 — enregistrement des rencontres, 30 novembre 2026
 
+[Version publiée](https://github.com/Damien-56/Tennis-de-table-EPS/releases/tag/v0.2.3), build `d408294e277fe73c`, source `324770e4a4c3797a1219aa640a5f05d8a954c0e3`. [Workflow réussi](https://github.com/Damien-56/Tennis-de-table-EPS/actions/runs/46465335482) : 34 tests unitaires, 41 essais avant publication et 39 essais sur HTTPS. Mise à jour et séance avec positions vides vérifiées dans Work.
+
 - Correction des saisies de brouillon qui pouvaient être ignorées lors d’écritures rapprochées ou après le clic depuis le dernier champ.
 - Enregistrement pendant la saisie, écritures de brouillon séquencées et lecture complète du formulaire avant finalisation, navigation ou mise à jour PWA.
 - Validation d’une montante-descendante avant l’écriture définitive : champs manquants identifiés, focus de correction et message près du bouton ; le brouillon reste conservé.
