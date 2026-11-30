@@ -39,7 +39,7 @@ Le bouton **Supprimer** retire l’élève du groupe actif après confirmation. 
 
 ## Enregistrer une montante-descendante
 
-Pour chaque élève présent, renseigner sa table de départ, sa table finale et sa position finale : **1 = premier à cette table, 2 = second**. La table 1 est la plus haute du classement. Les élèves absents ou dispensés ne nécessitent pas de résultat.
+Pour chaque élève présent, renseigner sa table de départ et sa table finale. Sa position finale est facultative : **1 = premier à cette table, 2 = second**. La table 1 est la plus haute du classement. Si une position manque à une table, ses élèves sont classés ex æquo. Les élèves absents ou dispensés ne nécessitent pas de résultat.
 
 Le brouillon est enregistré pendant la saisie. **Enregistrer la séance** prend aussi en compte le champ encore sélectionné et attend les écritures en cours. Un résultat incomplet est indiqué près du bouton et le premier champ à corriger reçoit le focus. Le brouillon est conservé. Une confirmation apparaît après l’enregistrement effectif ; la séance est alors visible dans l’historique et les évaluations.
 

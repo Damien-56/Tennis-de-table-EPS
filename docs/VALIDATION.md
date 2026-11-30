@@ -2,7 +2,7 @@
 
 ## Résultat local
 
-Version 0.2.3 : **33 tests unitaires et 38 essais navigateur réussis**, sans échec, test ignoré ou nouvelle tentative. Build `7a21ce4b8fddc024`. Le workflow GitHub Actions doit ensuite vérifier l’identité de la publication HTTPS et y rejouer les 36 essais applicatifs.
+Version 0.2.3 : **34 tests unitaires et 41 essais navigateur réussis**, sans échec, test ignoré ou nouvelle tentative. Build `d408294e277fe73c`. Le workflow GitHub Actions doit ensuite vérifier l’identité de la publication HTTPS et y rejouer les 39 essais applicatifs.
 
 Les rapports [v0.2.1](validation/v0.2.1.md) et [v0.2.2](validation/v0.2.2.md) conservent les validations des versions précédentes. Le résumé structuré courant est [v0.2.3.json](validation/v0.2.3.json).
 
@@ -10,7 +10,7 @@ Les rapports [v0.2.1](validation/v0.2.1.md) et [v0.2.2](validation/v0.2.2.md) co
 
 Le parcours avec écritures ralenties reproduisait l’échec : saisies successives, dernier champ encore actif, puis clic direct sur Enregistrer la séance. La finalisation ne passait pas. Après correction, ce même parcours enregistre exactement une séance avec les bonnes tables, positions et rangs, puis la retrouve hors connexion.
 
-Les contrôles vérifient aussi la persistance d’une valeur sans quitter son champ, la reprise après rechargement, le signalement local des champs manquants et la position finale limitée à 1 ou 2. Une saisie incomplète conserve le brouillon et son statut de sauvegarde ; elle ne déclenche plus un message de panne de stockage. L’explication des positions finales est affichée dans le formulaire.
+Les contrôles vérifient aussi la persistance d’une valeur sans quitter son champ, la reprise après rechargement, le signalement local des champs manquants et la position finale limitée à 1 ou 2. Une saisie incomplète conserve le brouillon et son statut de sauvegarde ; elle ne déclenche plus un message de panne de stockage. La position finale est facultative : un parcours complet enregistre la séance avec toutes les positions vides et vérifie les ex æquo par table. Les cas partiellement renseignés et les anciennes données sans position sont aussi vérifiés. L’explication est affichée dans le formulaire.
 
 ## Non-régression
 
@@ -26,7 +26,7 @@ Les contrôles vérifient aussi la persistance d’une valeur sans quitter son c
 | Mise à jour PWA | Contenu actualisé malgré le cache HTTP ; données, thème et caches étrangers conservés |
 | Galaxie EPS | Kit local, thème persistant, aucun appel EPS Suite ; intégration désactivée |
 
-Les 36 parcours applicatifs sont exécutés sur bureau 1 280 × 720, smartphone Pixel 7 émulé et tablette 820 × 1 180 sous Chromium. Deux essais supplémentaires de cycle de vie sont exécutés sur bureau. Environnement local : Node 24, Playwright 1.65.1, Chromium 158 externe au dépôt. La CI installe Chromium avec Playwright. Les fixtures utilisent uniquement des noms fictifs.
+Les 39 parcours applicatifs sont exécutés sur bureau 1 280 × 720, smartphone Pixel 7 émulé et tablette 820 × 1 180 sous Chromium. Deux essais supplémentaires de cycle de vie sont exécutés sur bureau. Environnement local : Node 24, Playwright 1.65.1, Chromium 158 externe au dépôt. La CI installe Chromium avec Playwright. Les fixtures utilisent uniquement des noms fictifs.
 
 ## Limites
 

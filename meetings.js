@@ -5,6 +5,7 @@ function meetingFieldIssues(draft) {
   for (const [row, result] of draft.rows.entries()) {
     if (result.status !== 'valid') continue;
     for (const [field, label] of [['start','table de départ'],['end','table finale'],['position','position finale (1 ou 2)']]) {
+      if (field === 'position' && (result[field] === undefined || result[field] === 0)) continue;
       if (!Number.isInteger(result[field]) || result[field] < 1 || (field === 'position' && result[field] > 2)) issues.push({row,field,label});
     }
   }
@@ -20,10 +21,11 @@ function finalizeMeeting(draft, cycle, id, date) {
     throw new Error('Retirer les matchs des élèves absents, dispensés ou insuffisants');
   }
   if (d.mode === 'Montante-descendante') {
-    if (active.some(r => ![r.start,r.end,r.position].every(Number.isInteger) || r.start < 1 || r.end < 1 || ![1,2].includes(r.position))) {
-      throw new Error('Renseigner les tables et positions finales');
+    if (meetingFieldIssues(d).length) {
+      throw new Error('Renseigner les tables ; la position finale est facultative (1 ou 2 si renseignée)');
     }
-    for (const r of active) r.rank = 1 + active.filter(o => o.end < r.end || (o.end === r.end && o.position < r.position)).length;
+    const tiedTables = new Set(active.filter(r => !r.position).map(r => r.end));
+    for (const r of active) r.rank = 1 + active.filter(o => o.end < r.end || (o.end === r.end && !tiedTables.has(r.end) && o.position < r.position)).length;
   } else if (d.mode === 'Poules') {
     if (active.some(r => !Number.isInteger(r.pool) || r.pool < 1)) throw new Error('Poule invalide');
     const seenPairs = new Set();
@@ -65,10 +67,10 @@ function meetingHTML() {
     <label for="weight">Coefficient</label><input id="weight" type="number" min="1" max="2" step="0.1" value="1">
     <button data-action="start-meeting" ${!activeStudents(db).length ? 'disabled' : ''}>Préparer la séance</button>
     <p class="eps-muted">${activeStudents(db).length ? 'Le brouillon est enregistré sur cet appareil.' : 'Ajouter des élèves actifs pour préparer une séance.'}</p></section>`;
-  const number = (i, key, title, min = 1) => `<label>${title}<input data-row="${i}" data-field="${key}" aria-label="${title} · ${esc(studentName(d.rows[i].studentId))}" type="number" min="${min}" ${key === 'position' ? 'max="2"' : ''} step="1" ${d.mode === 'Montante-descendante' ? 'required' : ''} value="${d.rows[i][key] || ''}" placeholder="À renseigner"></label>`;
+  const number = (i, key, title, min = 1) => `<label>${title}<input data-row="${i}" data-field="${key}" aria-label="${title} · ${esc(studentName(d.rows[i].studentId))}" type="number" min="${min}" ${key === 'position' ? 'max="2"' : ''} step="1" ${d.mode === 'Montante-descendante' && key !== 'position' ? 'required' : ''} value="${d.rows[i][key] || ''}" placeholder="${key === 'position' ? 'Facultative' : 'À renseigner'}">${key === 'position' ? '<small>Facultative · 1 = premier, 2 = second</small>' : ''}</label>`;
   const options = d.rows.filter(r => r.status === 'valid').map(r => `<option value="${esc(r.studentId)}">${esc(studentName(r.studentId))}</option>`).join('');
   return `<section><h2>${esc(d.mode)}</h2><p>Cycle ${db.cycle} · coefficient ${d.weight} · brouillon enregistré</p>
-    ${d.mode === 'Montante-descendante' ? '<p>Renseigner la table de départ, la table finale et la position finale de chaque élève présent. Table 1 : table la plus haute. Position finale : 1 = premier à cette table, 2 = second.</p><p id="meeting-progress" role="status"></p>' : ''}
+    ${d.mode === 'Montante-descendante' ? '<p>Renseigner la table de départ et la table finale de chaque élève présent. Table 1 : table la plus haute. La position finale est facultative : 1 = premier à cette table, 2 = second. Si une position manque à une table, ses élèves sont ex æquo.</p><p id="meeting-progress" role="status"></p>' : ''}
     ${d.mode === 'ATP' ? '<p class="eps-muted">Saisir le rang sportif de votre classement ATP. Le capital ATP cumulé n’est pas calculé dans cette version. Sans matchs détaillés, saisir les compteurs du bilan.</p>' : ''}
     ${d.rows.map((r,i) => `<fieldset><legend>${esc(studentName(r.studentId))}</legend>
       <label>Présence<select data-row="${i}" data-field="status" aria-label="Présence · ${esc(studentName(r.studentId))}">

@@ -41,7 +41,7 @@ function meetingProgress() {
   if (!$('meeting-progress') || !db.draft) return;
   const incomplete = new Set(meetingFieldIssues(db.draft).map(issue=>issue.row)).size;
   const count = db.draft.rows.filter(row=>row.status==='valid').length;
-  $('meeting-progress').textContent = `${count-incomplete} / ${count} élèves présents : résultats complets. Les absents et dispensés ne nécessitent pas de résultat.`;
+  $('meeting-progress').textContent = `${count-incomplete} / ${count} élèves présents : résultats prêts à enregistrer. Position finale facultative. Les absents et dispensés ne nécessitent pas de résultat.`;
 }
 function saveDraftFields() {
   const controls = [...document.querySelectorAll('[data-row][data-field]')];

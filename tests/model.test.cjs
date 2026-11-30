@@ -91,3 +91,12 @@ test('Montante reports the precise missing table or position and ignores non-par
   d.rows[0].end=1;d.rows[0].position=1;assert.deepEqual(meetingFieldIssues(d),[]);finalizeMeeting(d,1,'s',date);
   assert.deepEqual(meetingFieldIssues(null),[]);assert.deepEqual(meetingFieldIssues(draft('ATP')),[]);
 });
+test('optional Montante positions keep every pupil of an incompletely ordered table tied',()=>{
+  const d=draft();d.rows[0].position=0;
+  assert.deepEqual(meetingFieldIssues(d),[]);assert.deepEqual(finalizeMeeting(d,1,'s',date).rows.map(row=>row.rank),[1,1,3,4]);
+  for(const row of d.rows)row.position=0;
+  assert.deepEqual(finalizeMeeting(d,1,'s',date).rows.map(row=>row.rank),[1,1,3,3]);
+  for(const row of d.rows)delete row.position;
+  assert.deepEqual(finalizeMeeting(d,1,'s',date).rows.map(row=>row.rank),[1,1,3,3]);
+  const db=data();db.sessions=[finalizeMeeting(d,1,'s',date)];validateDatabase(db,catalog);
+});

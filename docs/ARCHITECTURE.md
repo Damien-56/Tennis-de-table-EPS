@@ -30,7 +30,7 @@ L’aperçu d’une liste reste en mémoire avant confirmation. Les noms sont no
 
 Depuis la v0.2.3, les champs du brouillon déclenchent leur sauvegarde dès l’événement `input`. Les snapshots du formulaire sont séquencés ; les modifications reçues pendant une écriture sont regroupées dans le snapshot suivant. Le clic de finalisation relit l’ensemble des contrôles et attend cette file. La navigation et la mise à jour PWA attendent aussi les écritures de brouillon. Chaque écriture conserve le contrôle de révision IndexedDB, y compris face à un autre onglet.
 
-La finalisation verrouille temporairement les contrôles et empêche les doubles clics. Les résultats de montante sont contrôlés avant la transaction définitive ; les erreurs identifient le champ et l’élève dans l’interface locale. Les anciennes données restent intactes et un résultat incomplet ne remplace pas le statut de sauvegarde par une fausse panne de stockage. Le moteur reçoit toujours les mêmes tables, positions et rangs qu’auparavant.
+La finalisation verrouille temporairement les contrôles et empêche les doubles clics. Les résultats de montante sont contrôlés avant la transaction définitive ; les erreurs identifient le champ et l’élève dans l’interface locale. Les anciennes données restent intactes et un résultat incomplet ne remplace pas le statut de sauvegarde par une fausse panne de stockage. La position finale est facultative : dès qu’une position manque à une table, tous ses participants valides reçoivent le même rang. Lorsque les positions sont complètes, le classement antérieur est conservé. Le moteur V4 reçoit ces rangs et applique sa politique habituelle d’exclusion des comparateurs ex æquo, sans modifier les anciennes séances.
 
 ## Moteur
 

@@ -166,3 +166,13 @@ test('Montante explains incomplete fields beside Save and input persists without
   await expect(page.locator('#meeting-feedback')).toContainText('position finale');await expect(page.getByRole('spinbutton',{name:'Position finale · Alex Démo',exact:true})).toHaveAttribute('aria-invalid','true');
   const data=await backup(page);expect(data.sessions).toEqual([]);expect(data.draft.rows[0].end).toBe(2);
 });
+
+test('Montante can be recorded with every final position empty and preserves table ties',async({page})=>{
+  await open(page);await demo(page);await page.getByRole('button',{name:'Rencontres',exact:true}).click();await page.getByRole('button',{name:'Préparer la séance'}).click();
+  for(const [i,name] of ['Alex Démo','Camille Démo','Sacha Démo','Lou Démo'].entries()){
+    await page.getByRole('spinbutton',{name:`Table finale · ${name}`,exact:true}).fill(String(Math.floor(i/2)+1));
+    await expect(page.getByRole('spinbutton',{name:`Position finale · ${name}`,exact:true})).not.toHaveAttribute('required');
+  }
+  await page.getByRole('button',{name:'Enregistrer la séance',exact:true}).click();await expect(page.getByRole('heading',{name:'Nouvelle rencontre',exact:true})).toBeVisible();
+  const data=await backup(page);expect(data.sessions).toHaveLength(1);expect(data.sessions[0].rows.map(row=>row.rank)).toEqual([1,1,3,3]);expect(data.sessions[0].rows.map(row=>row.position)).toEqual([0,0,0,0]);expect(data.draft).toBeNull();
+});

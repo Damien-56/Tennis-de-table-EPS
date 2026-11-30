@@ -5,9 +5,9 @@
 - Correction des saisies de brouillon qui pouvaient être ignorées lors d’écritures rapprochées ou après le clic depuis le dernier champ.
 - Enregistrement pendant la saisie, écritures de brouillon séquencées et lecture complète du formulaire avant finalisation, navigation ou mise à jour PWA.
 - Validation d’une montante-descendante avant l’écriture définitive : champs manquants identifiés, focus de correction et message près du bouton ; le brouillon reste conservé.
-- Explication des positions finales 1/2, bornes de saisie et compteur des résultats complets.
+- Position finale facultative, avec ex æquo pour les élèves d’une table lorsqu’une position manque ; explication des positions 1/2 et compteur des résultats prêts à enregistrer.
 - Confirmation d’enregistrement après la transaction réussie. Une saisie incomplète conserve le statut du brouillon enregistré.
-- Non-régression : 33 tests unitaires et 38 essais navigateur locaux, dont écriture ralentie, dernier champ encore actif et reprise hors connexion.
+- Non-régression : 34 tests unitaires et 41 essais navigateur locaux, dont écriture ralentie, dernier champ encore actif et reprise hors connexion.
 
 ## 0.2.2 — gestion des élèves, 30 novembre 2026
 
