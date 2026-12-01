@@ -1,5 +1,5 @@
 'use strict';
-const TT_VERSION = '0.2.3';
+const TT_VERSION = '0.2.4';
 const TT_APP_ID = 'tennis-de-table-eps';
 const TT_SCHEMA_VERSION = 2;
 const TT_MODES = ['Montante-descendante', 'Poules', 'ATP'];
@@ -55,7 +55,7 @@ function validateDatabase(value, catalog) {
   for (const field of ['students', 'sessions', 'events']) assert(Array.isArray(value[field]), `Liste ${field} manquante`);
   assert([1,2,3].includes(value.cycle), 'Cycle invalide');
   const students = uniqueIds(value.students, 'Élèves');
-  uniqueIds(value.sessions, 'Séances'); uniqueIds(value.events, 'Validations');
+  uniqueIds(value.draft?.id !== undefined ? [...value.sessions, value.draft] : value.sessions, 'Séances'); uniqueIds(value.events, 'Validations');
   const acquisitions = new Set(catalog.map(c => c.id));
   for (const student of value.students) {
     assert(typeof student.name === 'string' && student.name.trim() && student.name.length <= 200, 'Nom invalide');
@@ -96,7 +96,9 @@ function validateDatabase(value, catalog) {
   }
   value.sessions.forEach(s => checkSession(s));
   if (value.draft != null) checkSession(value.draft, true);
-  return structuredClone(value);
+  const data = structuredClone(value);
+  if (data.draft && data.draft.id === undefined) data.draft.id = crypto.randomUUID();
+  return data;
 }
 function parseBackup(value, catalog) {
   assert(value && [1, TT_SCHEMA_VERSION].includes(value.schemaVersion), 'Version de sauvegarde non prise en charge');

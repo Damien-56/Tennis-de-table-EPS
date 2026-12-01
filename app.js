@@ -77,7 +77,7 @@ async function finishMeeting() {
       const error=new Error(`Résultats à compléter pour ${studentName(db.draft.rows[first.row].studentId)} : ${fields}. Le brouillon est conservé.`);
       error.meetingIssues=issues;throw error;
     }
-    const session=finalizeMeeting(db.draft,db.cycle,uid(),new Date().toISOString());
+    const session=finalizeMeeting(db.draft,db.cycle,db.draft.id,new Date().toISOString());
     await commit(next=>{next.sessions.push(session);next.draft=null;});
     render();showNotice(`${session.mode} : séance enregistrée. Les résultats sont disponibles dans l’historique et les évaluations.`);
   } finally {
@@ -147,7 +147,7 @@ function render() {
 async function startMeeting() {
   const mode = $('mode').value, weight = Number($('weight').value);
   assert(activeStudents(db).length >= 2, 'Ajouter au moins deux élèves au groupe actif.');
-  await commit(next => { next.draft = { mode, weight, games: [], rows: activeStudents(next).map((s,i) => ({
+  await commit(next => { next.draft = { id: uid(), mode, weight, games: [], rows: activeStudents(next).map((s,i) => ({
     studentId:s.id, status:'valid', rank:0, start:Math.floor(i/2)+1, end:0, position:0,
     pool:Math.floor(i/6)+1, matches:0, opponents:0, ids:acquiredIds(next,s.id)
   })) }; });

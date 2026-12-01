@@ -11,6 +11,9 @@ test('acquisitions, draft, scores, export and persistence after reopening page',
   await page.reload();await expect(page.getByRole('heading',{name:'Élèves',exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Rencontres',exact:true}).click();await page.getByRole('button',{name:'Préparer la séance'}).click();
   await expect(page.getByRole('heading',{name:'Montante-descendante',exact:true})).toBeVisible();
+  const draftId = (await backup(page)).draft.id;
+  expect(draftId).toBeTruthy();
+  await page.getByRole('button',{name:'Rencontres',exact:true}).click();
   for(const [i,name]of['Alex Démo','Camille Démo','Sacha Démo','Lou Démo'].entries()){
     await page.getByRole('spinbutton',{name:`Table finale · ${name}`,exact:true}).fill(String(Math.floor(i/2)+1));await page.getByRole('spinbutton',{name:`Table finale · ${name}`,exact:true}).press('Tab');await saved(page);
     await page.getByRole('spinbutton',{name:`Position finale · ${name}`,exact:true}).fill(String(i%2+1));await page.getByRole('spinbutton',{name:`Position finale · ${name}`,exact:true}).press('Tab');await saved(page);
@@ -20,6 +23,7 @@ test('acquisitions, draft, scores, export and persistence after reopening page',
   await page.getByRole('button',{name:'Enregistrer la séance'}).click();await expect(page.getByRole('heading',{name:'Nouvelle rencontre'})).toBeVisible();
   await page.getByRole('button',{name:'Évaluations',exact:true}).click();await expect(page.getByRole('row').filter({hasText:'Alex Démo'})).toContainText('8,61');
   const exported=await backup(page);expect(exported.schemaVersion).toBe(2);expect(exported.events).toHaveLength(1);expect(exported.sessions).toHaveLength(1);
+  expect(exported.sessions[0].id).toBe(draftId);
   // Close/reopen a page of the same browser context: IndexedDB must survive.
   const context=page.context(),url=page.url();await page.close();const reopened=await context.newPage();await reopened.goto(url);
   await expect(reopened.getByRole('heading',{name:'Élèves',exact:true})).toBeVisible();await expect(reopened.locator('.list li')).toHaveCount(4);

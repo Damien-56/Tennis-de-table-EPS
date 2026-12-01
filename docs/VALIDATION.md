@@ -1,3 +1,11 @@
+# Validation 0.2.4 · identités de rencontre
+
+Base GitHub 0.2.3 : bf1c291bb6147be1ae689397edf4a5b5442690f0. Le 1 décembre 2026, 36 tests unitaires locaux ont réussi, y compris les migrations de sauvegardes v1/v2, le bilan ATP sans détail et le rejet d’une collision avec une séance enregistrée. Build statique réussi. Le parcours navigateur de saisie vérifie également l’égalité entre l’identité exportée au brouillon et après finalisation.
+
+Les 26 tests exécutés en lecture seule dans Communication EPS (contract-fixtures, routing-matrix et interop-library) réussissent sur le contrat actuel. Ce résultat confirme le routage existant, limité au Tableau de bord pour les deux ressources sportives.
+
+La validation navigateur et le contrôle HTTPS sont consignés par le [workflow de publication](https://github.com/Damien-56/Tennis-de-table-EPS/actions/workflows/pages.yml). Aucun échange sportif entre applications ni essai sur appareil physique n’est revendiqué. Voir les [contrats et scénarios en attente](EPS_SUITE.md).
+
 # Validation informatique — v0.2.3, 30 novembre 2026
 
 ## Résultat publié et vérifié

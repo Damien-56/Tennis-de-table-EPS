@@ -57,7 +57,7 @@ function finalizeMeeting(draft, cycle, id, date) {
       if (r.matches < 4 || r.opponents < 3) r.status = 'insufficient';
     }
   }
-  return { id, cycle, date, mode: d.mode, weight: d.weight, rows: d.rows, games: d.games };
+  return { ...d, id: d.id ?? id, cycle, date };
 }
 
 function meetingHTML() {

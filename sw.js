@@ -1,6 +1,6 @@
 'use strict';
 const PREFIX = `tennis-de-table-eps:${encodeURIComponent(new URL(self.registration.scope).pathname)}:`;
-const CACHE = `${PREFIX}0.2.3-__BUILD_ID__`;
+const CACHE = `${PREFIX}0.2.4-__BUILD_ID__`;
 const ASSETS = [
   './','index.html','styles.css','app.js','engine.js','model.js','storage.js','meetings.js','pwa.js',
   'catalog.json','manifest.webmanifest','icon.svg','icons/icon-192.png','icons/icon-512.png',

@@ -1,5 +1,9 @@
 # Historique des versions
 
+## 0.2.4 — préparation EPS Suite, 1 décembre 2026
+
+Identifiant de séance conservé depuis le brouillon, y compris après migration ou restauration. Audit des contrats et transmissions partenaires dans [EPS_SUITE.md](docs/EPS_SUITE.md).
+
 ## 0.2.3 — enregistrement des rencontres, 30 novembre 2026
 
 [Version publiée](https://github.com/Damien-56/Tennis-de-table-EPS/releases/tag/v0.2.3), build `d408294e277fe73c`, source `324770e4a4c3797a1219aa640a5f05d8a954c0e3`. [Workflow réussi](https://github.com/Damien-56/Tennis-de-table-EPS/actions/runs/46465335482) : 34 tests unitaires, 41 essais avant publication et 39 essais sur HTTPS. Mise à jour et séance avec positions vides vérifiées dans Work.

@@ -100,3 +100,28 @@ test('optional Montante positions keep every pupil of an incompletely ordered ta
   assert.deepEqual(finalizeMeeting(d,1,'s',date).rows.map(row=>row.rank),[1,1,3,3]);
   const db=data();db.sessions=[finalizeMeeting(d,1,'s',date)];validateDatabase(db,catalog);
 });
+
+test('0.2.3 draft migration preserves an ATP summary and existing session identities', () => {
+  const legacy = data();
+  legacy.draft = draft('ATP');
+  legacy.sessions = [finalizeMeeting(draft(), 1, 'historique', date)];
+  for (const schemaVersion of [1, 2]) {
+    const restored = parseBackup({ ...legacy, schemaVersion }, catalog);
+    const { id, ...fields } = restored.draft;
+    assert.ok(id);
+    assert.deepEqual(fields, legacy.draft);
+    assert.deepEqual(restored.sessions, legacy.sessions);
+    assert.deepEqual(parseBackup(makeBackup(restored), catalog), restored);
+    const session = finalizeMeeting(restored.draft, 1, 'autre', date);
+    assert.equal(session.id, id);
+    assert.deepEqual(session.games, []);
+    assert.deepEqual(session.rows, legacy.draft.rows);
+  }
+  assert.equal(legacy.draft.id, undefined);
+});
+test('a draft cannot reuse a finalized identity during restore', () => {
+  const db = data();
+  db.sessions = [finalizeMeeting(draft(), 1, 'ancienne', date)];
+  db.draft = { ...draft(), id: 'ancienne' };
+  assert.throws(() => parseBackup(makeBackup(db), catalog), /double/);
+});
