@@ -60,7 +60,7 @@ test('recipe correction survives offline browser closure and a lost acknowledgem
   let context;
   async function open(offline) {
     context = await chromium.launchPersistentContext(profile,options);
-    await context.addInitScript({content:source.replace('export async function','async function')});
+    await context.addInitScript({content:source.replace('export async function openRecipeOutbox','window.openRecipeOutbox = async function')});
     const page = await context.newPage();
     await context.setOffline(offline);
     await page.goto(info.project.use.baseURL);
