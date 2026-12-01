@@ -180,3 +180,34 @@ test('Montante can be recorded with every final position empty and preserves tab
   await page.getByRole('button',{name:'Enregistrer la séance',exact:true}).click();await expect(page.getByRole('heading',{name:'Nouvelle rencontre',exact:true})).toBeVisible();
   const data=await backup(page);expect(data.sessions).toHaveLength(1);expect(data.sessions[0].rows.map(row=>row.rank)).toEqual([1,1,3,3]);expect(data.sessions[0].rows.map(row=>row.position)).toEqual([0,0,0,0]);expect(data.draft).toBeNull();
 });
+
+test('0.2.3 IndexedDB draft migrates once and finalizes offline with the same identity', async ({page,context}) => {
+  await open(page);
+  const old = {
+    students: [{id:'a',name:'A'}, {id:'b',name:'B'}], cycle:1, events:[], sessions:[],
+    draft: {mode:'Montante-descendante',weight:1,games:[],
+      rows:['a','b'].map(studentId => ({studentId,status:'valid',ids:[],start:1,end:1}))}
+  };
+  await page.evaluate(async data => {
+    const record = await TTStore.read();
+    await TTStore.write(data, record.revision);
+  }, old);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.locator('#active-students > li')).toHaveCount(2);
+  const read = () => page.evaluate(async () => TTStore.read());
+  const migrated = await read();
+  const id = migrated.data.draft.id;
+  expect(id).toBeTruthy();
+  expect(migrated.data).toEqual({...old,draft:{...old.draft,id}});
+  await page.reload();
+  await expect(page.locator('#active-students > li')).toHaveCount(2);
+  expect((await read()).revision).toBe(migrated.revision);
+  await page.getByRole('button',{name:'Rencontres',exact:true}).click();
+  await page.getByRole('button',{name:'Enregistrer la séance'}).click();
+  await expect(page.getByRole('heading',{name:'Nouvelle rencontre'})).toBeVisible();
+  const {data} = await read();
+  expect(data.sessions.map(session => session.id)).toEqual([id]);
+  expect(data.sessions[0].rows.map(row => row.rank)).toEqual([1,1]);
+  expect(data.draft).toBeNull();
+});
