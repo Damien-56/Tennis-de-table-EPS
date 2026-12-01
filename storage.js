@@ -51,7 +51,10 @@ const TTStore = (() => {
     const record = await read();
     if (record) {
       assert(record.schemaVersion === 2, 'Version de stockage inconnue');
-      validateDatabase(record.data, catalog);
+      const data = validateDatabase(record.data, catalog);
+      if (record.data.draft && record.data.draft.id === undefined) {
+        return write(data, record.revision);
+      }
       return record;
     }
     let legacy;

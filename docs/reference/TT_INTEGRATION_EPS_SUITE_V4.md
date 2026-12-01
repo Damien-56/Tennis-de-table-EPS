@@ -1,0 +1,29 @@
+# Addendum V4 — Tennis de table EPS et Tournois EPS individuel
+
+Décision utilisateur du 1 décembre 2026. Remplace les dispositions contradictoires de l'addendum V3 et du brief central ; conserve leurs autres invariants. À transmettre aux trois chantiers Tennis de table EPS, Tournois EPS individuel et Communication EPS.
+
+## Décisions validées
+- Nom Tennis de table EPS et appId `tennis-de-table-eps` conservés, y compris stockage, sauvegardes et installation. Faire adopter cet identifiant au registre central.
+- Complémentarité, aucune concurrence : les deux applications peuvent créer, consulter, compléter, corriger et supprimer les rencontres de tennis de table, dans les trois modalités ATP, poules et montante-descendante. Une saisie dans l'une se reporte dans l'autre via EPS Suite, sans ressaisie.
+- Tennis de table EPS reste seul responsable des acquisitions V4, du capital pluriannuel, des calculs H4/C et des évaluations de cycle. Tournois EPS reste généraliste. Ne pas importer les autres sports dans les évaluations TT.
+- Aucune liaison directe ni lecture des bases partenaires. Autonomie hors ligne, reprise par les services centraux, export/import de secours.
+
+## Contrat sportif partagé à ratifier
+Inspecter les schémas réels `individual-tournament`, `individual-result` et les adaptateurs existants avant toute modification. Réutiliser et étendre les ressources communes si possible ; ne pas créer un doublon `table-tennis-match` par défaut. Les noms et champs ci-dessous décrivent des besoins, pas un schéma ratifié.
+
+Chaque rencontre possède une identité canonique immuable, distincte de l'application créatrice ; conserver IDs de matchs, élèves, classes, groupes, séances, activité, provenance et auteur de chaque modification. Conserver paramètres, statut brouillon/validé/clos, participants, présence, classement initial/final, règles et version, scores et corrections. ATP : matchs et adversaires distincts, victoires/défaites, arbitrages, points, bonus, classement avant match si nécessaire, paramètres E/B/q et historique interséances. Poules : composition et ordre hiérarchique, phases, matchs, scores, départages, classement. Montante : tables initiales/finales, position si disponible, détail des rotations et scores seulement si saisis. Une donnée absente n'est ni zéro ni un résultat inventé. Un résumé ATP importé ne crée pas de faux matchs ; un bilan montante ne crée pas de faux scores. Préserver les données détaillées quand elles existent, même si l'interface destinataire ne les édite pas encore.
+
+## Synchronisation et intégrité
+- Même entité sportive dans les deux applications ; pas de copie indépendante comptabilisée deux fois. Mapping persistant des IDs historiques ; aucun rapprochement par nom seul. Les résultats d'une rencontre ne contribuent qu'une fois à l'évaluation TT et aux statistiques Tournois.
+- Publication des créations, modifications, corrections, clôtures et tombstones dans les deux sens, y compris brouillons partageables selon contrat central. Un import ne déclenche pas une republication en boucle. Les modifications locales ultérieures sont de nouveaux événements.
+- Utiliser enveloppe v1, journal, outbox/inbox, curseurs, déduplication et reprise EPS Suite. Le mécanisme de révision multi-producteur doit être ratifié : une simple clé sourceApp/entityId ou un compteur indépendant par application ne suffit pas pour une entité partagée. Proposition : référence à la révision de base commune, détection des branches concurrentes, conservation des deux versions, résolution explicite et nouvelle révision. Ne pas arbitrer par horodatage seul. Ne pas écraser un détail par un résumé incomplet. Vérifier les gaps et tombstones.
+- Les règles de classement doivent être communes et versionnées. Réutiliser les résultats canoniques validés ; ne pas recalculer silencieusement avec un barème divergent. Vérifier la compatibilité ATP V1.9, notamment bonus, décroissance, périmètre sport et historique. Toute correction sportive affectant une note doit produire une révision d'évaluation traçable, sans modifier silencieusement un bilan clos.
+- Présences distinctes de validité sportive ; roster partagé avec identités confirmées. Ressources spécialisées table-tennis-session et table-tennis-assessment à ratifier pour la partie pédagogique, sans dupliquer l'entité sportive.
+
+## Recette obligatoire
+Créer ATP dans Tournois, compléter dans TT, corriger dans Tournois : mêmes IDs, scores, rangs et compteurs. Répéter en sens inverse pour poules et montante, avec résumé puis détails. Vérifier ATP incomplet sans matchs fictifs, correction/suppression, reprise hors ligne, doublon, révision obsolète, gap, conflit simultané, tombstone, import JSON, absence de boucle, aucune double contribution au calcul H4/C, aucune perte de données lors de migration V0.2.3. Tester Tableau de bord : une rencontre sportive et une évaluation pédagogique distinctes, provenance conservée. Tests avec validateur central réel et deux clients, puis appareils cibles. Ne pas activer les échanges avant réussite et ratification des contrats.
+
+## Exécution coordonnée
+Tennis de table EPS : modèle local, adaptateur et projections d'évaluation. Tournois EPS : consommation/publication bidirectionnelle et édition des rencontres partagées. Communication EPS : registre, schémas, routage, révisions multi-producteurs et tests communs. Tableau de bord : projections dédupliquées. Les dépôts partenaires ne doivent être modifiés que dans le cadre d'une mission autorisée. Conserver la PWA publiée et les données locales ; aucun changement de barème pédagogique implicite.
+
+État : spécification fonctionnelle validée par l'utilisateur ; détails techniques proposés à ratifier. Aucun dépôt modifié, aucune synchronisation activée. Le code central Communication EPS reste à inspecter.
