@@ -46,6 +46,11 @@ for (const format of ['atp','poules','montante-descendante']) {
   check(format+' retour Tournois vers TT',returned.ok,returned.errors.join(', '));
   if (returned.ok) {
     check(format+' application centrale',journal.append(returned.value).applied);
+    const vue = readSport(central,journal.getCurrent(head.resource,head.entityId));
+    const lignes = format === 'atp' ? vue.results : vue.games;
+    const valeur = lignes.find(ligne => ligne.id === edit.id)?.details[edit.field];
+    check(format+' valeur relue côté TT',vue.id === head.entityId &&
+      isDeepStrictEqual(valeur,format === 'atp' ? 1 : [11,4]));
     check(format+' rejeu',journal.append(returned.value).status==='duplicate');
   }
   const schoolClass = {id:'classe-recette',students:[{id:'a',name:'A'},{id:'b',name:'B'}]};
@@ -55,8 +60,25 @@ for (const format of ['atp','poules','montante-descendante']) {
   check(format+' création du modèle Tournois',validation.ok,validation.errors.join(', '));
   check(format+' aucun rang attribué sans résultat saisi',
     Object.values(created.payload.results).every(result => !Object.hasOwn(result,'rank')));
-  const second = tour.createTableTennisMeetingEnvelope({...tournament,id:tournament.id+'-2'},schoolClass,
-    {format,authorId:'auteur-tournois',appVersion:'recette'});
-  check(format+' identités de résultats distinctes entre rencontres',
-    Object.keys(created.payload.results).every(key => !Object.hasOwn(second.payload.results,key)));
+  function scoredMeeting(id) {
+    const match = {id:id+'-match', tournamentId:id, playerAId:'a', playerBId:'b',
+      scoreA:11,scoreB:6,playedAt:'2026-12-01T10:00:00Z'};
+    return tour.createTableTennisMeetingEnvelope({...tournament,id,matches:[match]},schoolClass,
+      {format,authorId:'auteur-tournois',appVersion:'recette'});
+  }
+  const first = scoredMeeting(tournament.id);
+  const second = scoredMeeting(tournament.id+'-2');
+  const firstId = first.entityId+':result:a';
+  const secondId = second.entityId+':result:a';
+  const both = new central.EventJournal();
+  for (const meeting of [first,second]) {
+    check(format+' rencontre avec score '+meeting.entityId,both.append(meeting).applied);
+  }
+  check(format+' identités pour le même élève dans deux rencontres avec scores',
+    first.payload.results[firstId]?.studentId === 'a' && second.payload.results[secondId]?.studentId === 'a' &&
+    !Object.hasOwn(second.payload.results,firstId));
+  const amended = correctSport(central,first,{field:'rank',id:firstId,value:2},'auteur-recette','0.2.4');
+  check(format+' correction conserve les deux identités',both.append(amended).applied &&
+    both.getCurrent(first.resource,first.entityId).payload.results[firstId].rank === 2 &&
+    isDeepStrictEqual(both.getCurrent(second.resource,second.entityId),second));
 }
