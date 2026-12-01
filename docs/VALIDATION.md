@@ -1,10 +1,21 @@
 # Validation 0.2.4 · identités de rencontre
 
-Base GitHub 0.2.3 : bf1c291bb6147be1ae689397edf4a5b5442690f0. Le 1 décembre 2026, 36 tests unitaires locaux ont réussi, y compris les migrations de sauvegardes v1/v2, le bilan ATP sans détail et le rejet d’une collision avec une séance enregistrée. Build statique réussi. Le parcours navigateur de saisie vérifie également l’égalité entre l’identité exportée au brouillon et après finalisation.
+Le build `dca376060c19e965` est issu du commit `b9cfc88d38f19a005237d61eca11b0a6517a05e2`. Les 36 tests unitaires et 41 essais navigateur avant publication ont réussi. Les tests navigateur couvrent ordinateur, smartphone et tablette en émulation Chromium, ainsi que l’ouverture hors ligne. [Workflow du build publié](https://github.com/Damien-56/Tennis-de-table-EPS/actions/runs/46703597808).
 
-Les 26 tests exécutés en lecture seule dans Communication EPS (contract-fixtures, routing-matrix et interop-library) réussissent sur le contrat actuel. Ce résultat confirme le routage existant, limité au Tableau de bord pour les deux ressources sportives.
+**Migration et intégrité.** Les tests v1/v2 conservent les séances historiques, les compteurs ATP et les matchs effectivement saisis. Une collision entre brouillon et séance est refusée à la restauration. Le parcours de saisie vérifie l’égalité des ID exportés avant et après finalisation. Le test complémentaire « 0.2.3 IndexedDB draft migrates once » injecte un enregistrement 0.2.3 synthétique, coupe le réseau, rouvre deux fois et finalise. Il contrôle la révision persistée, l’unicité de la séance et les ex æquo.
 
-La validation navigateur et le contrôle HTTPS sont consignés par le [workflow de publication](https://github.com/Damien-56/Tennis-de-table-EPS/actions/workflows/pages.yml). Aucun échange sportif entre applications ni essai sur appareil physique n’est revendiqué. Voir les [contrats et scénarios en attente](EPS_SUITE.md).
+**Contrats partenaires.** 26 tests du projet Communication EPS ont réussi en lecture seule (contract-fixtures, routing-matrix et interop-library). Un essai en mémoire avec le validateur, le routeur, le journal et le format JSON centraux a donné les résultats suivants.
+
+| Opération sur une compétition synthétique | Résultat observé |
+|---|---|
+| Enveloppe Tournois puis correction du même entityId par TT | Les deux passent la validation de forme. TT produit l’avertissement « unknown application id ». |
+| Routage Tournois vers TT et TT vers Tournois | Refus dans les deux sens, même avec la capacité individual-tournament. |
+| Rejeu, même révision avec contenu divergent, ancienne révision | duplicate, conflict et stale, sans écrasement. |
+| Révision 4 après 2 avec base 2 | gap signalé **et appliqué**. Le rattrapage doit être convenu avant projection. |
+| Suppression puis rejeu d’une ancienne révision | La suppression reste courante. |
+| Paquet JSON avec création et correction, sérialisation puis lecture | Paquet accepté par le lecteur central. |
+
+L’essai exerce les composants centraux en mémoire avec des données fictives. La recette entre les deux applications en conditions réelles et les essais sur appareils physiques restent ouverts. [Transmissions aux partenaires](EPS_SUITE.md).
 
 # Validation informatique — v0.2.3, 30 novembre 2026
 
