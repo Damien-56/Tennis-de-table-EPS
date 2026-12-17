@@ -2,7 +2,7 @@
 
 PWA autonome issue de **TT-PWA-v02.zip**, destinée aux acquisitions, rencontres et notes provisoires en tennis de table EPS.
 
-Version publiée : **0.2.4 — pilote**. Référentiel : **V4**, 60 acquisitions, 100 points. EPS Suite : **désactivée**.
+Version publiée : **0.2.5 — pilote**. Référentiel : **V4**, 60 acquisitions, 100 points. EPS Suite : **désactivée**.
 
 ## État de publication
 
@@ -65,3 +65,7 @@ La compilation copie uniquement les fichiers applicatifs autorisés dans `dist/`
 La version pilote gère un groupe local et des notes provisoires. Elle ne fournit pas encore les classes multiples, l’import CSV, la clôture/réouverture, les corrections de validations, les rôles utilisateur ou les exports PDF. Le classement ATP cumulé est externe : l’enseignant saisit le rang sportif et les compteurs réels. Aucun classement n’est dérivé de l’ordre des noms. Le seuil indicatif de complétude et les règles de comparaison reprennent v02 et restent à valider pédagogiquement.
 
 Documentation : [architecture](docs/ARCHITECTURE.md), [déploiement](docs/DEPLOYMENT.md), [préparation EPS Suite](docs/EPS_SUITE.md), [provenance](docs/PROVENANCE.md), [historique](CHANGELOG.md).
+
+## 0.2.5 — Classements papier
+
+Rencontres → Poules → Classement final uniquement. Choisir la date et le coefficient. Coller une ligne par poule de niveau, la plus forte en premier, joueurs séparés par des virgules dans l’ordre du classement. Un prénom unique ou le nom complet suffit. On peut aussi laisser le champ vide et renseigner poule et place. Vérifier les présences et les éventuels ex æquo avant enregistrement. Le rang général ajoute à la place le nombre de classés des poules précédentes. Aucun score ni bilan de victoires déduit. Le capital est limité aux validations disponibles à la date choisie. Corriger les places depuis l’historique conserve la séance et son capital. Pour des poules parallèles de même niveau, ne pas utiliser cet ordre hiérarchique.

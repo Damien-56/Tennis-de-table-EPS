@@ -211,3 +211,29 @@ test('0.2.3 IndexedDB draft migrates once and finalizes offline with the same id
   expect(data.sessions[0].rows.map(row => row.rank)).toEqual([1,1]);
   expect(data.draft).toBeNull();
 });
+
+test('Classement papier, reprise hors ligne et correction unique',async({page,context})=>{
+  await open(page);await demo(page);
+  const meetings=page.getByRole('button',{name:'Rencontres',exact:true});
+  await meetings.click();
+  await page.locator('#mode').selectOption('Poules');
+  await page.locator('#pool-entry').selectOption('ranking');
+  await page.locator('#pool-paste').fill('Sacha, Alex\nLou, Camille');
+  await page.locator('[data-action=start-meeting]').click();
+  await expect(page.locator('#ranking-preview')).toContainText('3. Lou Démo');
+  await context.setOffline(true);
+  await page.reload();await meetings.click();
+  await expect(page.locator('#ranking-preview')).toContainText('1. Sacha Démo');
+  const finish=page.locator('[data-action=finish-meeting]');
+  await finish.click();
+  const summary=page.locator('summary').filter({hasText:'classement final'});
+  await summary.click();
+  await page.locator('[data-action=edit-ranking]').click();
+  await page.getByLabel('Place · Alex Démo').fill('1');
+  await page.getByLabel('Place · Sacha Démo').fill('2');
+  await finish.click();
+  await expect(summary).toHaveCount(1);
+  await summary.click();
+  await expect(page.locator('details .ranking-line').first()).toContainText('1. Alex Démo');
+  await context.setOffline(false);
+});

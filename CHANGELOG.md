@@ -43,3 +43,7 @@ Application HTTPS : https://damien-56.github.io/Tennis-de-table-EPS/. Build `d00
 ## 0.2.0 — source originale, 30 novembre 2026
 
 Import intégral des 9 fichiers de `TT-PWA-v02.zip`, sans modification, dans le commit GitHub `339b15633358e5a5708b397ed9f46e641e98a342` et le tag `v0.2.0-source`. Prototype : groupe local, acquisitions, trois modalités, moteur V4 et cache expérimental.
+
+## 0.2.5 — Classements papier
+
+Rencontres → Poules → Classement final uniquement. Choisir la date et le coefficient. Coller une ligne par poule de niveau, la plus forte en premier, joueurs séparés par des virgules dans l’ordre du classement. Un prénom unique ou le nom complet suffit. On peut aussi laisser le champ vide et renseigner poule et place. Vérifier les présences et les éventuels ex æquo avant enregistrement. Le rang général ajoute à la place le nombre de classés des poules précédentes. Aucun score ni bilan de victoires déduit. Le capital est limité aux validations disponibles à la date choisie. Corriger les places depuis l’historique conserve la séance et son capital. Pour des poules parallèles de même niveau, ne pas utiliser cet ordre hiérarchique.

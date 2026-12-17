@@ -1,5 +1,5 @@
 'use strict';
-const TT_VERSION = '0.2.4';
+const TT_VERSION = '0.2.5';
 const TT_APP_ID = 'tennis-de-table-eps';
 const TT_SCHEMA_VERSION = 2;
 const TT_MODES = ['Montante-descendante', 'Poules', 'ATP'];
@@ -50,6 +50,48 @@ function uniqueIds(items, label) {
   return ids;
 }
 function validDate(value) { return typeof value === 'string' && Number.isFinite(Date.parse(value)); }
+function poolOrder(rows) {
+  return rows.filter(r => r.status === 'valid').sort((a,b) => a.pool-b.pool || a.poolRank-b.poolRank);
+}
+
+function checkPoolOrder(rows) {
+  const ordered = poolOrder(rows);
+  assert(ordered.length >= 2, 'Classer au moins deux élèves.');
+  let previousPool = 0, previousRank = 0, count = 0;
+  for (const row of ordered) {
+    assert(Number.isSafeInteger(row.pool) && row.pool > 0 && Number.isSafeInteger(row.poolRank) && row.poolRank > 0,
+      'Indiquer la poule et la place de chaque présent ou préciser son statut.');
+    if (previousPool !== row.pool) {
+      previousPool = row.pool;
+      previousRank = 0;
+      count = 0;
+    }
+    assert(row.poolRank === previousRank || row.poolRank === count + 1,
+      'Poule ' + row.pool + ' : vérifier les places. Après deux premiers ex æquo vient la 3e place.');
+    previousRank = row.poolRank;
+    count++;
+  }
+  return ordered;
+}
+
+function parsePoolList(text, students) {
+  const normalize = value => value.trim().normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/\s+/gu,' ');
+  const names = students.map(s => ({id:s.id, name:normalize(s.name)}));
+  const assignments = new Map();
+  if (!text.trim()) return assignments;
+  for (const [index,line] of text.trim().split(/\r?\n/u).filter(line => line.trim()).entries()) {
+    for (const [place,entry] of line.split(/[,;]/u).entries()) {
+      const key = normalize(entry);
+      const matches = names.filter(s => s.name === key || s.name.split(' ').includes(key));
+      assert(key && matches.length === 1, 'Poule ' + (index+1) + ' : « ' + entry.trim() +
+        ' » introuvable ou ambigu. Vérifier le nom complet ou laisser la liste vide pour saisir les places.');
+      const id = matches[0].id;
+      assert(!assignments.has(id), 'Élève indiqué deux fois : ' + entry.trim());
+      assignments.set(id,{pool:index+1,poolRank:place+1});
+    }
+  }
+  return assignments;
+}
 function validateDatabase(value, catalog) {
   assert(value && typeof value === 'object', 'Données invalides');
   for (const field of ['students', 'sessions', 'events']) assert(Array.isArray(value[field]), `Liste ${field} manquante`);
@@ -87,6 +129,21 @@ function validateDatabase(value, catalog) {
         assert(row.matches >= 4 && row.opponents >= 3 && row.opponents <= Math.min(row.matches, active.length - 1), 'Bilan ATP insuffisant');
       }
     }
+    if (session.poolEntry === 'ranking') {
+      assert(session.mode === 'Poules' && Array.isArray(session.games) && !session.games.length, 'Classement de poules invalide');
+      assert(/^\d{4}-\d{2}-\d{2}$/.test(session.playedOn) && validDate(session.playedOn), 'Date de tournoi invalide');
+      if (session.replaces !== undefined) {
+        const original = value.sessions.find(s => s.id === session.replaces);
+        assert(draft && original?.poolEntry === 'ranking' && original.cycle === value.cycle, 'Correction de poules invalide');
+      }
+      if (!draft) {
+        const ordered = checkPoolOrder(session.rows);
+        for (const row of ordered) {
+          const offset = ordered.findIndex(r => r.pool === row.pool);
+          assert(row.rank === offset + row.poolRank, 'Classement général incohérent');
+        }
+      }
+    }
     assert(Array.isArray(session.games || []), 'Matchs invalides');
     uniqueIds(session.games || [], 'Matchs');
     for (const game of session.games || []) {
@@ -110,4 +167,4 @@ function makeBackup(database) {
     exportId: crypto.randomUUID(), exportedAt: new Date().toISOString(), referenceVersion: 4,
     ruleVersion: 'V4-Protection-C' };
 }
-if (typeof module !== 'undefined') module.exports = { emptyDatabase, validateDatabase, parseBackup, makeBackup, activeStudents, setStudentActive, previewStudentList, TT_VERSION, TT_APP_ID, TT_SCHEMA_VERSION };
+if (typeof module !== 'undefined') module.exports = { parsePoolList, checkPoolOrder, emptyDatabase, validateDatabase, parseBackup, makeBackup, activeStudents, setStudentActive, previewStudentList, TT_VERSION, TT_APP_ID, TT_SCHEMA_VERSION };
