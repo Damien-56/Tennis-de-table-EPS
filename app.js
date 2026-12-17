@@ -37,7 +37,11 @@ EPSTheme.subscribe(syncTheme); syncTheme();
 function network() { $('network').textContent = navigator.onLine ? 'En ligne · données locales' : 'Hors connexion · données locales'; }
 addEventListener('online',network); addEventListener('offline',network); network();
 
+function localDay(date) {
+  return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
+}
 function meetingProgress() {
+  if ($('ranking-preview')) $('ranking-preview').innerHTML=rankingPreview(db.draft.rows);
   if (!$('meeting-progress') || !db.draft) return;
   const incomplete = new Set(meetingFieldIssues(db.draft).map(issue=>issue.row)).size;
   const count = db.draft.rows.filter(row=>row.status==='valid').length;
@@ -77,8 +81,21 @@ async function finishMeeting() {
       const error=new Error(`Résultats à compléter pour ${studentName(db.draft.rows[first.row].studentId)} : ${fields}. Le brouillon est conservé.`);
       error.meetingIssues=issues;throw error;
     }
-    const session=finalizeMeeting(db.draft,db.cycle,db.draft.id,new Date().toISOString());
-    await commit(next=>{next.sessions.push(session);next.draft=null;});
+    const date=db.draft.poolEntry==='ranking' ? new Date(db.draft.playedOn+'T12:00:00') : new Date();
+    const session=finalizeMeeting(db.draft,db.cycle,db.draft.id,date.toISOString());
+    if (session.poolEntry==='ranking' && !session.replaces &&
+        db.sessions.some(s=>s.mode==='Poules' && s.cycle===db.cycle && localDay(new Date(s.date))===session.playedOn) &&
+        !confirm('Une séance de poules existe déjà ce jour-là. Ajouter une autre séance distincte ?')) return;
+    await commit(next=>{
+      if(session.replaces){
+        const index=next.sessions.findIndex(s=>s.id===session.replaces);
+        assert(index>=0,'Séance introuvable');
+        session.id=session.replaces;
+        delete session.replaces;
+        next.sessions[index]=session;
+      } else next.sessions.push(session);
+      next.draft=null;
+    });
     render();showNotice(`${session.mode} : séance enregistrée. Les résultats sont disponibles dans l’historique et les évaluations.`);
   } finally {
     finishingMeeting=false;
@@ -125,6 +142,10 @@ function render() {
       return `<article class="acquisition"><span class="badge">${c.famille} · ${c.points} point${c.points > 1 ? 's' : ''}</span><h3>${c.id} · ${esc(c.titre)}</h3><p>${esc(c.critere)}</p><button data-action="validate" data-id="${c.id}" ${done ? 'disabled' : ''}>${done ? 'Acquis ✓' : `Valider ${c.id}`}</button></article>`;
     }).join('') : '<p>Choisir un élève pour consulter et valider ses acquisitions.</p>'}</section>`;
   if (page === 2) html = meetingHTML() + `<section><h2>Historique · cycle ${db.cycle}</h2>${db.sessions.filter(s => s.cycle === db.cycle).map(s =>
+    s.poolEntry==='ranking' ? `<details><summary>Poules · ${esc(s.playedOn.split('-').reverse().join('/'))} · classement final · coefficient ${s.weight}</summary>
+      ${rankingPreview(s.rows)}
+      ${s.rows.filter(r=>r.status!=='valid').map(r=>`<p>${esc(studentName(r.studentId))} · ${statusLabels[r.status]}</p>`).join('')}
+      <button data-action="edit-ranking" data-id="${esc(s.id)}" ${db.draft?'disabled':''}>Corriger les places</button></details>` :
     `<details><summary>${esc(s.mode)} · ${new Date(s.date).toLocaleDateString('fr-FR')} · coefficient ${s.weight}</summary><ul class="list">${s.rows.map(r => `<li>${esc(studentName(r.studentId))} · ${statusLabels[r.status]} · rang ${r.rank || '—'}${r.matches !== undefined ? ` · ${r.matches} matchs` : ''}${r.start !== undefined ? ` · tables ${r.start} → ${r.end}` : ''}</li>`).join('')}</ul>${(s.games || []).map(g => `<p>${esc(studentName(g.a))} ${g.x} : ${g.y} ${esc(studentName(g.b))}</p>`).join('')}</details>`).join('') || '<p>Aucune séance enregistrée dans ce cycle.</p>'}</section>`;
   if (page === 3) html = `<section><h2>Notes provisoires · cycle ${db.cycle}</h2><p class="eps-muted">Le seuil indicatif reste 4 séances valides et les 3 modalités. Aucune note définitive n’est produite dans cette version pilote.</p><div class="table-wrap"><table><caption>Le tiret indique une note non calculable, jamais un zéro automatique.</caption><thead><tr><th scope="col">Élève</th><th scope="col">Capital</th><th scope="col">Note /20</th><th scope="col">Séances</th></tr></thead><tbody>${students.map(s => {
     const result = evaluateStudent(db,cat,s.id);
@@ -147,6 +168,19 @@ function render() {
 async function startMeeting() {
   const mode = $('mode').value, weight = Number($('weight').value);
   assert(activeStudents(db).length >= 2, 'Ajouter au moins deux élèves au groupe actif.');
+  if (mode === 'Poules' && $('pool-entry').value === 'ranking') {
+    const playedOn = $('played-on').value;
+    assert(playedOn && playedOn <= localDay(new Date()), 'Vérifier la date du tournoi.');
+    const groups = parsePoolList($('pool-paste').value,activeStudents(db));
+    await commit(next => {
+      next.draft = {id:uid(),mode,weight,poolEntry:'ranking',playedOn,games:[],
+        rows:activeStudents(next).map(s=>({
+          studentId:s.id,status:'valid',pool:0,poolRank:0,...groups.get(s.id),
+          ids:next.events.filter(e=>e.studentId===s.id && localDay(new Date(e.date))<=playedOn).map(e=>e.acquisitionId)
+        }))};
+    });
+    return;
+  }
   await commit(next => { next.draft = { id: uid(), mode, weight, games: [], rows: activeStudents(next).map((s,i) => ({
     studentId:s.id, status:'valid', rank:0, start:Math.floor(i/2)+1, end:0, position:0,
     pool:Math.floor(i/6)+1, matches:0, opponents:0, ids:acquiredIds(next,s.id)
@@ -207,6 +241,11 @@ async function action(button) {
     assert(activeStudents(db).some(student=>student.id===selected),'Choisir un élève actif'); const acquisitionId=button.dataset.id;
     if (!acquiredIds(db,selected).includes(acquisitionId)) await commit(next => next.events.push({id:uid(),studentId:selected,acquisitionId,date:new Date().toISOString(),referenceVersion:4}));
   }
+  if (name === 'edit-ranking') await commit(next=>{
+    const original=next.sessions.find(s=>s.id===button.dataset.id && s.cycle===next.cycle);
+    assert(!next.draft && original?.poolEntry==='ranking','Correction indisponible');
+    next.draft={...structuredClone(original),id:uid(),replaces:original.id};
+  });
   if (name === 'start-meeting') await startMeeting();
   if (name === 'add-game') await addGame();
   if (name === 'remove-game') await commit(next=>next.draft.games.splice(Number(button.dataset.index),1));
@@ -230,6 +269,8 @@ document.addEventListener('change',async event=>{
       listPreview.entries[Number(el.dataset.listIndex)].selected=el.checked;
       $('import-summary').textContent=importSummary();document.querySelector('[data-action="apply-list"]').disabled=!listPreview.entries.some(entry=>entry.selected);
     }
+    if (el.id === 'mode') $('pool-options').hidden=el.value!=='Poules';
+    if (el.id === 'pool-entry') $('pool-paper').hidden=el.value!=='ranking';
     if (el.id === 'cycle') { assert(!db.draft,'Terminer le brouillon');await commit(next=>{next.cycle=Number(el.value);});render(); }
     if (el.id === 'student') { selected=el.value;render(); }
     if (el.id === 'level') { level=Number(el.value);render(); }

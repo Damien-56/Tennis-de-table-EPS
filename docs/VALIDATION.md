@@ -54,3 +54,8 @@ Les 39 parcours applicatifs sont exécutés sur bureau 1 280 × 720, smartphone 
 ## Limites
 
 La recette mobile est émulée ; aucune installation physique Android/iOS ni recette Safari n’est revendiquée. La suppression d’un élève reste réversible et conserve ses données dans les sauvegardes locales. Les classes multiples, imports de fichiers CSV, clôtures, rôles, corrections historiques, exports PDF et classement ATP cumulé restent hors des fonctions du pilote. Les règles pédagogiques V4 et la protection C sont conservées. Aucun autre dépôt de la Galaxie EPS n’est modifié.
+
+## 0.2.5 — Classements papier
+
+Rencontres → Poules → Classement final uniquement. Choisir la date et le coefficient. Coller une ligne par poule de niveau, la plus forte en premier, joueurs séparés par des virgules dans l’ordre du classement. Un prénom unique ou le nom complet suffit. On peut aussi laisser le champ vide et renseigner poule et place. Vérifier les présences et les éventuels ex æquo avant enregistrement. Le rang général ajoute à la place le nombre de classés des poules précédentes. Aucun score ni bilan de victoires déduit. Le capital est limité aux validations disponibles à la date choisie. Corriger les places depuis l’historique conserve la séance et son capital. Pour des poules parallèles de même niveau, ne pas utiliser cet ordre hiérarchique.
+Scénario automatisé avec quatre élèves fictifs, deux poules, reprise du brouillon hors connexion, inversion des deux premières places et contrôle du nombre de séances. Recette sur téléphone réel à effectuer.
