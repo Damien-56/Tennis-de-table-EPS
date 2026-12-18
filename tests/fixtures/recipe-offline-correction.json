@@ -1,0 +1,80 @@
+{
+  "schema": "eps.interop-envelope",
+  "version": 1,
+  "type": "event",
+  "schemaVersion": "2.0",
+  "source": {
+    "app": "tennis-de-table-eps",
+    "version": "0.2.4"
+  },
+  "sourceApp": "tennis-de-table-eps",
+  "resource": "individual-tournament",
+  "entityId": "demo-poules",
+  "eventId": "b836f052-8392-4655-bc07-11600a72f771",
+  "baseRevision": 1,
+  "revision": 2,
+  "createdAt": "2026-12-01T22:45:27.369Z",
+  "action": "upsert",
+  "payload": {
+    "profile": "eps.table-tennis-meeting.v1",
+    "activityId": "tennis-de-table",
+    "eventId": "demo-poules",
+    "parentOperation": "demo-poules-create",
+    "creator": "tennis-de-table-eps",
+    "format": "poules",
+    "context": {
+      "classId": "class-a",
+      "groupId": "g-1",
+      "cycleId": "cycle-1",
+      "sessionId": "session-2"
+    },
+    "status": "draft",
+    "coverage": "partial",
+    "players": {
+      "s1": {},
+      "s2": {}
+    },
+    "matches": {
+      "m1": {
+        "studentIds": [
+          "s1",
+          "s2"
+        ],
+        "poolId": "p1",
+        "phaseId": "qualif",
+        "score": [
+          11,
+          0
+        ]
+      }
+    },
+    "rules": {
+      "tieBreak": [
+        "wins",
+        "pointDifference"
+      ]
+    },
+    "results": {
+      "r1": {
+        "studentId": "s1",
+        "matchCount": 2,
+        "rank": 1
+      }
+    },
+    "pools": {
+      "p1": {
+        "order": [
+          "s2",
+          "s1"
+        ],
+        "phaseId": "qualif"
+      }
+    },
+    "phases": {
+      "qualif": {
+        "order": 1
+      }
+    },
+    "authorId": "auteur-recette"
+  }
+}

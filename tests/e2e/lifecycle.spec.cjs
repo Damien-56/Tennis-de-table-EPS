@@ -51,3 +51,48 @@ test('explicit service worker update retains data and leaves foreign caches unto
   }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
 });
 
+
+test('recipe correction survives offline browser closure and a lost acknowledgement', async ({},info) => {
+  const profile = await fs.mkdtemp(path.join(os.tmpdir(),'tt-recipe-'));
+  const options = {headless:true,...(process.env.TT_CHROMIUM_PATH ? {executablePath:process.env.TT_CHROMIUM_PATH} : {})};
+  const source = await fs.readFile(path.resolve('integration/recipe/offline.mjs'),'utf8');
+  const operation = require('../fixtures/recipe-offline-correction.json');
+  let context;
+  async function open(offline) {
+    context = await chromium.launchPersistentContext(profile,options);
+    await context.addInitScript({content:source.replace('export async function openRecipeOutbox','window.openRecipeOutbox = async function')});
+    const page = await context.newPage();
+    await context.setOffline(offline);
+    await page.goto(info.project.use.baseURL);
+    await expect(page.locator('#offline-ready')).toBeVisible();
+    await page.evaluate(async () => { window.recipe = await openRecipeOutbox(location.href); });
+    return page;
+  }
+  try {
+    let page = await open(false);
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await context.setOffline(true);
+    await page.evaluate(op => recipe.saveCorrection(op),operation);
+    await expect(page.evaluate(op => recipe.saveCorrection({...op,eventId:'concurrent'}),operation)).rejects.toThrow();
+    await context.close();
+    page = await open(true);
+    expect(await page.evaluate(() => recipe.pending())).toEqual([operation]);
+    expect(await page.evaluate(id => recipe.readEdit(id),operation.eventId)).toEqual(operation);
+    // Stub only the transport boundary; keep the two delivery attempts for comparison.
+    const deliveries = [];
+    await page.exposeFunction('deliver',op => {
+      deliveries.push(op);
+      if (deliveries.length === 1) throw Error('Accusé perdu');
+      return {record:{envelope:op},duplicate:true};
+    });
+    await context.setOffline(false);
+    await expect(page.evaluate(() => recipe.flush(deliver))).rejects.toThrow(/Accusé perdu/);
+    await page.evaluate(() => recipe.flush(deliver));
+    await page.evaluate(() => recipe.flush(deliver));
+    expect(deliveries).toEqual([operation,operation]);
+    await context.close();
+    page = await open(true);
+    expect(await page.evaluate(() => recipe.pending())).toEqual([]);
+    expect(await page.evaluate(id => recipe.readEdit(id),operation.eventId)).toEqual(operation);
+  } finally { await context?.close(); await fs.rm(profile,{recursive:true,force:true}); }
+});

@@ -1,0 +1,5 @@
+# Fermeture et reprise d’une correction
+
+Lot de recette isolé de la PWA publiée. La correction sportive provisoire et l’enveloppe à envoyer sont écrites dans une transaction IndexedDB. Deux corrections locales du même parent ne peuvent pas se remplacer silencieusement. La livraison utilise le même identifiant jusqu’à réception de l’accusé. L’historique provisoire reste disponible ensuite. Un accusé confirme la réception par le transport ; le journal central décide de l’application sportive.
+
+Le test Playwright de lifecycle.spec.cjs ferme Chromium avec un profil persistant, le rouvre hors connexion, perd un premier accusé simulé et vérifie le contenu exact des deux tentatives. Une seconde fermeture contrôle que la file est vide. La fixture est une correction du score de la poule de recette produite par l’adaptateur TT avec le validateur central. Le banc des deux adaptateurs contrôle séparément la déduplication centrale et la projection Tournois. Les essais conjoints sur appareils avec les deux interfaces restent à réaliser.
