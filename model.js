@@ -92,6 +92,71 @@ function parsePoolList(text, students) {
   }
   return assignments;
 }
+function sharedMeetings(data){
+  const found=new Map(),eventIds=new Map();
+  for(const session of [...(data.sessions||[]),...(data.draft?[data.draft]:[])]){
+    const pool=session.poolLog,manual=session.manual?.log;
+    if(pool==null&&manual==null)continue;
+    assert(!(pool!=null&&manual!=null),"Deux historiques pour une rencontre");
+    const log=pool??manual;
+    assert(Array.isArray(log)&&log.length>0&&log.length<=1000&&typeof session.id==="string","Historique de rencontre illisible");
+    const entity=log[0]?.entityId;
+    assert(typeof entity==="string"&&entity&&(!pool||entity===session.id),"Identité de rencontre incompatible");
+    for(const e of log){
+      assert(e?.schema==="eps.interop-envelope"&&e.version===1&&e.type==="event"&&e.resource==="individual-tournament"&&
+        e.payload?.profile==="eps.table-tennis-meeting.v1"&&e.payload.eventId===entity&&e.entityId===entity&&
+        ["tennis-de-table-eps","tournois-sport-individuel"].includes(e.sourceApp)&&e.source?.app===e.sourceApp&&e.target===undefined&&
+        typeof e.eventId==="string"&&e.eventId&&Number.isSafeInteger(e.revision)&&e.revision>0&&e.baseRevision===e.revision-1,
+        "Historique de rencontre incompatible");
+      assert(!eventIds.has(e.eventId),"Opération de rencontre en double");
+      eventIds.set(e.eventId,entity);
+    }
+    assert(!found.has(entity),"Rencontre déjà présente dans une autre séance");
+    const links=session.manual?.links??{};
+    if(session.mode==="ATP"){
+      const players=Object.keys(log.at(-1)?.payload?.players??{}),members=session.rows.map(r=>r.studentId);
+      assert(players.length===Object.keys(links).length&&players.every(id=>members.includes(links[id]))&&new Set(Object.values(links)).size===players.length,"Identités ATP non rapprochées.");
+    }
+    const record={session,log,links};
+    if(log.at(-1)?.payload.status==='closed'||log.at(-1)?.payload.status==='deleted')assert(sharedSportDataMatches(record),'Rencontre terminale : scores et participants divergents.');
+    found.set(entity,record);
+  }
+  return found;
+}
+function sharedSportDataMatches(record){
+  const {session,log,links}=record,p=log.at(-1)?.payload;
+  if(!p)return false;
+  if(p.format==='montante-descendante')return session.rows.length===Object.keys(p.tables||{}).length&&session.rows.every(r=>{const t=p.tables[r.studentId];return t&&t.initial===r.start&&t.final===r.end&&t.position===(r.position||0)&&(!session.date||r.rank===p.results?.['r-'+r.studentId]?.rank)});
+  if(p.format==='atp'&&!Object.entries(links).every(([remote,local])=>{
+    const row=session.rows.find(r=>r.studentId===local),result=p.results?.['r-'+remote],standing=p.atp?.standings?.[remote];
+    return row&&result&&standing&&row.rank===result.rank&&row.matches===result.matchCount&&row.opponents===Object.keys(standing.opponents||{}).length;
+  }))return false;
+  const local=id=>p.format==='atp'?links[id]:id;
+  const games=session.games||[],matches=p.matches||{};
+  return games.length===Object.keys(matches).length&&games.every(g=>{const m=matches[g.id];return !!m&&local(m.studentIds[0])===g.a&&local(m.studentIds[1])===g.b&&m.score[0]===g.x&&m.score[1]===g.y});
+}
+const sharedCanonical=v=>JSON.stringify(v,(_,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x);
+function assertSharedHistory(previous,next,restore=false){
+  const before=sharedMeetings(previous),after=sharedMeetings(next);
+  for(const [entity,a] of before){
+    const b=after.get(entity);
+    assert(b&&b.session.id===a.session.id&&b.log.length>=a.log.length&&
+      a.log.every((e,i)=>sharedCanonical(e)===sharedCanonical(b.log[i]))&&sharedCanonical(a.links)===sharedCanonical(b.links),
+      "Historique partagé à conserver. Ne pas supprimer, renuméroter ou restaurer une version antérieure.");
+    const wasTerminal=['closed','deleted'].includes(a.log.at(-1)?.payload.status);
+    const nowTerminal=['closed','deleted'].includes(b.log.at(-1)?.payload.status);
+    // A finalized evaluation may not change when only the shared lifecycle changes.
+    if(a.session.date&&(wasTerminal||nowTerminal)){
+      const local=s=>{const {poolLog,manual,...fields}=s;return fields};
+      assert(sharedCanonical(local(a.session))===sharedCanonical(local(b.session)),
+        "Historique partagé : les résultats, acquisitions et paramètres de la séance finalisée doivent rester identiques.");
+    }
+    if(restore&&a.log.length===b.log.length)
+      assert(JSON.stringify(a.session.games)===JSON.stringify(b.session.games)&&JSON.stringify(a.session.rows)===JSON.stringify(b.session.rows),
+        "Restauration divergente des scores ou évaluations d'une rencontre partagée. Rapprochement nécessaire.");
+    if(restore&&a.log.length!==b.log.length)assert(sharedSportDataMatches(a)&&sharedSportDataMatches(b),'Correction locale non exportee : rapprochement necessaire.');
+  }
+}
 function validateDatabase(value, catalog) {
   assert(value && typeof value === 'object', 'Données invalides');
   for (const field of ['students', 'sessions', 'events']) assert(Array.isArray(value[field]), `Liste ${field} manquante`);
@@ -153,6 +218,7 @@ function validateDatabase(value, catalog) {
   }
   value.sessions.forEach(s => checkSession(s));
   if (value.draft != null) checkSession(value.draft, true);
+  sharedMeetings(value);
   const data = structuredClone(value);
   if (data.draft && data.draft.id === undefined) data.draft.id = crypto.randomUUID();
   return data;
@@ -167,4 +233,4 @@ function makeBackup(database) {
     exportId: crypto.randomUUID(), exportedAt: new Date().toISOString(), referenceVersion: 4,
     ruleVersion: 'V4-Protection-C' };
 }
-if (typeof module !== 'undefined') module.exports = { parsePoolList, checkPoolOrder, emptyDatabase, validateDatabase, parseBackup, makeBackup, activeStudents, setStudentActive, previewStudentList, TT_VERSION, TT_APP_ID, TT_SCHEMA_VERSION };
+if (typeof module !== 'undefined') module.exports = { parsePoolList, checkPoolOrder, emptyDatabase, validateDatabase, parseBackup, makeBackup, activeStudents, setStudentActive, previewStudentList, assertSharedHistory, sharedMeetings, TT_VERSION, TT_APP_ID, TT_SCHEMA_VERSION };
