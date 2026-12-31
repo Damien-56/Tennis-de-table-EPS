@@ -4,7 +4,7 @@ const path=require('node:path');
 const crypto=require('node:crypto');
 const root=path.resolve(__dirname,'..');
 const output=path.join(root,'dist');
-const files=['index.html','styles.css','app.js','engine.js','model.js','storage.js','meetings.js','pwa.js','catalog.json','manifest.webmanifest','icon.svg','.nojekyll','theme/eps-theme-boot.js','theme/eps-theme.css','theme/tokens.json','icons/icon-192.png','icons/icon-512.png','icons/maskable-512.png','icons/apple-touch-icon.png','integration/eps-suite.json'];
+const files=['index.html','styles.css','app.js','pool-file.js','meeting-file.js','decisions.js','engine.js','model.js','storage.js','meetings.js','pwa.js','catalog.json','manifest.webmanifest','icon.svg','.nojekyll','theme/eps-theme-boot.js','theme/eps-theme.css','theme/tokens.json','icons/icon-192.png','icons/icon-512.png','icons/maskable-512.png','icons/apple-touch-icon.png','integration/eps-suite.json','integration/eps-common/journal-tennis-v1.mjs','integration/eps-common/journal-durable-lab.mjs','integration/eps-common/meeting-package.mjs','integration/eps-common/package-panel.mjs','integration/eps-common/paquet-eps-v1.mjs','integration/eps-common/transport-v2.mjs'];
 const hash=crypto.createHash('sha256');
 fs.rmSync(output,{recursive:true,force:true});fs.mkdirSync(output);
 for(const file of files){

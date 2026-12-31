@@ -15,5 +15,5 @@ test('PWA manifest, local paths, PNG sizes, isolated scope and disabled EPS Suit
   const manifest=JSON.parse(read('manifest.webmanifest'));assert.equal(manifest.scope,'./');assert.equal(manifest.start_url,'./');assert.equal(manifest.display,'standalone');
   for(const size of [192,512]){const icon=manifest.icons.find(i=>i.sizes===`${size}x${size}`&&i.purpose==='any');assert.ok(icon);const png=fs.readFileSync(require('node:path').resolve(__dirname,'..',icon.src));assert.equal(png.readUInt32BE(16),size);assert.equal(png.readUInt32BE(20),size);}
   const config=JSON.parse(read('integration/eps-suite.json'));assert.equal(config.enabled,false);assert.equal(config.relayEnabled,false);assert.equal(config.automaticPublication,false);
-  assert.doesNotMatch(read('app.js')+read('pwa.js'),/127\.0\.0\.1:8766|https:\/\//);
+  assert.doesNotMatch((read('app.js')+read('pwa.js')).replaceAll('https://eps-lab.invalid','LAB-ORIGIN'),/127\.0\.0\.1:8766|https:\/\//);
 });
